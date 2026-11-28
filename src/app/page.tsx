@@ -2,6 +2,7 @@
 
 import BorderBeam from "@/components/ui/BorderBeam";
 import DotPattern from "@/components/ui/DotPattern";
+import HairPathLines from "@/components/ui/HairPathLines";
 import SpotlightCard from "@/components/ui/SpotlightCard";
 import { BRAND } from "@/config/brand";
 import { motion } from "motion/react";
@@ -81,8 +82,9 @@ export default function Home() {
         {/* Hero */}
         <section className="relative isolate overflow-hidden">
           <div className="pointer-events-none absolute inset-0 -z-10">
-            <DotPattern className="text-zinc-300/80 [mask-image:radial-gradient(ellipse_60%_55%_at_50%_35%,black,transparent)]" />
+            <DotPattern className="text-zinc-300/60 [mask-image:radial-gradient(ellipse_60%_55%_at_50%_35%,black,transparent)]" />
             <div className="absolute -top-32 right-[10%] h-96 w-96 rounded-full bg-emerald-100/50 blur-3xl" />
+            <HairPathLines className="inset-x-0 bottom-0 h-[72%] w-full opacity-70 [mask-image:linear-gradient(to_top,black_60%,transparent)]" />
           </div>
 
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-36 pb-20 lg:grid-cols-[1.15fr_0.85fr] lg:pt-44 lg:pb-28">

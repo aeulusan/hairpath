@@ -29,8 +29,17 @@ function tag(xml: string, name: string): string | null {
   return stripHtml(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1"));
 }
 
-async function ingestNews(clinic: Clinic): Promise<number> {
-  const query = encodeURIComponent(`"${clinic.name}" hair transplant`);
+// "Dr X Clinic | BrandName" style names are several search terms, not one
+// quoted phrase (which would match nothing).
+function searchTerms(clinic: Clinic): string[] {
+  return clinic.name
+    .split(/[|/]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+async function ingestNews(clinic: Clinic, term: string): Promise<number> {
+  const query = encodeURIComponent(`"${term}" hair transplant`);
   const url = `https://news.google.com/rss/search?q=${query}&hl=en-US&gl=US&ceid=US:en`;
   const res = await fetch(url, {
     headers: { "User-Agent": "hairpath-research-bot/0.1" },
@@ -60,10 +69,10 @@ async function ingestNews(clinic: Clinic): Promise<number> {
   return added;
 }
 
-async function ingestYouTube(clinic: Clinic): Promise<number> {
+async function ingestYouTube(clinic: Clinic, term: string): Promise<number> {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return 0;
-  const q = encodeURIComponent(`"${clinic.name}" hair transplant`);
+  const q = encodeURIComponent(`"${term}" hair transplant`);
   const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=20&order=relevance&q=${q}&key=${key}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`youtube ${res.status}`);
@@ -91,15 +100,17 @@ async function ingestYouTube(clinic: Clinic): Promise<number> {
 
 export async function ingestClinic(clinic: Clinic): Promise<IngestStats> {
   const stats: IngestStats = { clinic: clinic.name, news: 0, youtube: 0, errors: [] };
-  try {
-    stats.news = await ingestNews(clinic);
-  } catch (e) {
-    stats.errors.push(`news: ${e instanceof Error ? e.message : e}`);
-  }
-  try {
-    stats.youtube = await ingestYouTube(clinic);
-  } catch (e) {
-    stats.errors.push(`youtube: ${e instanceof Error ? e.message : e}`);
+  for (const term of searchTerms(clinic)) {
+    try {
+      stats.news += await ingestNews(clinic, term);
+    } catch (e) {
+      stats.errors.push(`news "${term}": ${e instanceof Error ? e.message : e}`);
+    }
+    try {
+      stats.youtube += await ingestYouTube(clinic, term);
+    } catch (e) {
+      stats.errors.push(`youtube "${term}": ${e instanceof Error ? e.message : e}`);
+    }
   }
   return stats;
 }

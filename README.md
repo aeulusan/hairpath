@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HairPath (working title)
 
-## Getting Started
+AI-assisted hair loss assessment that qualifies leads for verified hair-transplant clinics. Independent venture — US entity, separate from any clinic.
 
-First, run the development server:
+**Patient flow:** intake questions → guided photo upload (client-side compression + quality warnings) → explicit consent → Claude vision analysis → educational result page → (with consent) case forwarded to verified partner clinics.
+
+## Run it
 
 ```bash
+cp .env.example .env.local   # fill in values (runs in demo mode without a key)
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Patient funnel: `http://localhost:3000/assessment`
+- Operator console: `http://localhost:3000/admin?token=<ADMIN_TOKEN>` — lead list, photos, status pipeline (new → contacted → forwarded → booked → closed). Manual lead routing happens here for the first ~50 leads.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Without `ANTHROPIC_API_KEY` the funnel works end-to-end with a clearly-labeled mock result.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Architecture
 
-## Learn More
+| Piece | MVP choice | Production path |
+|---|---|---|
+| App | Next.js 15, App Router, Tailwind 4 | same, deployed on Vercel/Render |
+| AI analysis | Claude vision (`claude-opus-5-5`), forced tool call → zod-validated JSON (`src/lib/analysis.ts`) | add doctor-labeled eval set; calibrate prompt against it before launch |
+| DB | SQLite via better-sqlite3 (`data/app.db`, `src/lib/db.ts`) | Postgres (Supabase/Neon) — port the DAO functions only |
+| Photo storage | local disk `data/uploads/` (gitignored, never `public/`) (`src/lib/storage.ts`) | S3 us-east-1 / Supabase Storage with signed URLs; same interface |
+| Photo quality | client canvas checks: brightness + Laplacian blur (`src/lib/photo-quality.ts`) | add MediaPipe FaceLandmarker: face presence + head pose per angle |
+| Uploads | client-side compress → JPEG @1600px (`browser-image-compression`); canvas re-encode strips EXIF/GPS | keep |
+| Admin | token-gated `/admin` | real auth (Clerk/Supabase) + clinic portal |
 
-To learn more about Next.js, take a look at the following resources:
+## Compliance notes (US)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Framing:** every output is an "educational estimate"; final assessment is a licensed physician's. Keeps the product out of unlicensed-practice and FDA SaMD territory. Don't weaken this copy.
+- **FTC:** clinic-sharing consent is a separate, optional, plainly-worded checkbox (GoodRx/BetterHelp enforcement is about exactly this). Leads without that consent must never be forwarded — the admin console flags them. Paid clinic relationships are disclosed in the footer.
+- **State health-data laws:** build to Washington MHMD standard (explicit consent to collect + share, deletion on request). Deletion endpoint is on the roadmap — until then, delete manually from `data/`.
+- Result URLs are unguessable nanoids — acceptable for MVP, add auth before scale.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Roadmap (ordered)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Email notifications (lead confirmation + operator alert) — Resend
+2. Rate limiting + Cloudflare Turnstile on `/api/assessments`
+3. MediaPipe head-pose/face checks in `PhotoCapture`
+4. Data deletion request flow (MHMD)
+5. Postgres + S3 migration; deploy
+6. Clinic portal (lead inbox, accept/decline, status) + Stripe per-lead billing
+7. Doctor-labeled eval set → prompt calibration → confidence thresholds

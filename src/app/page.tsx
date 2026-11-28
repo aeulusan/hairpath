@@ -1,102 +1,92 @@
-import Image from "next/image";
+import { BRAND } from "@/config/brand";
+import Link from "next/link";
+
+const STEPS = [
+  {
+    title: "Answer a few questions",
+    body: "Age, how long you've been losing hair, what you've tried. One minute, no account needed.",
+  },
+  {
+    title: "Add photos of your hair",
+    body: "Guided angles — hairline, crown, and donor area. Photos are processed only with your consent.",
+  },
+  {
+    title: "Get an honest estimate",
+    body: "Your estimated stage, a realistic graft range, and whether surgery is even the right next step.",
+  },
+] as const;
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="min-h-screen">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+        <span className="text-lg font-semibold tracking-tight">{BRAND.name}</span>
+        <Link
+          href="/assessment"
+          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+        >
+          Start free assessment
+        </Link>
+      </header>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      <main className="mx-auto max-w-5xl px-6">
+        <section className="py-16 text-center sm:py-24">
+          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-zinc-900 sm:text-5xl">
+            Find out where your hair loss really stands — before any clinic
+            pitches you.
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-zinc-600">
+            Upload a few photos and get an educational estimate of your stage,
+            graft range, and options. If surgery isn&apos;t the right next step,
+            we&apos;ll say so.
+          </p>
+          <Link
+            href="/assessment"
+            className="mt-8 inline-block rounded-lg bg-emerald-600 px-6 py-3 text-base font-semibold text-white hover:bg-emerald-700"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+            Start free assessment →
+          </Link>
+          <p className="mt-3 text-sm text-zinc-500">
+            Free · ~2 minutes · Your photos are never shared without your
+            consent
+          </p>
+        </section>
+
+        <section className="grid gap-6 pb-16 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <div key={step.title} className="rounded-2xl border border-zinc-200 p-6">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
+                {i + 1}
+              </span>
+              <h2 className="mt-4 font-semibold text-zinc-900">{step.title}</h2>
+              <p className="mt-1.5 text-sm text-zinc-600">{step.body}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="rounded-2xl bg-zinc-50 p-8 pb-10 text-center">
+          <h2 className="text-2xl font-semibold text-zinc-900">
+            Built to be honest, not to sell you surgery
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-zinc-600">
+            Clinics have an incentive to quote high and operate early. Our
+            assessment is calibrated to tell you when medication should come
+            first, when photos aren&apos;t good enough to judge, and when a
+            transplant genuinely makes sense. If you choose, we connect you with
+            verified clinics — ones we&apos;ve vetted for surgeon involvement,
+            licensing, and aftercare.
+          </p>
+        </section>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+
+      <footer className="mx-auto mt-16 max-w-5xl border-t border-zinc-200 px-6 py-8 text-xs text-zinc-500">
+        <p>
+          {BRAND.name} provides educational information only — not medical
+          advice, diagnosis, or treatment. Estimates are preliminary and must be
+          confirmed by a licensed physician. Partner clinics may compensate{" "}
+          {BRAND.name} for introductions; verification standards are applied
+          independently of compensation.
+        </p>
       </footer>
     </div>
   );

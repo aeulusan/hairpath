@@ -138,7 +138,8 @@ export default function AssessmentWizard() {
         <section>
           <h2 className="text-xl font-semibold text-zinc-900">Get your result</h2>
           <p className="mt-1 mb-6 text-sm text-zinc-500">
-            Your estimate is generated in about half a minute.
+            Your photos are analyzed by AI — the estimate arrives in about half a
+            minute.
           </p>
           <div className="space-y-4">
             <Field label="Name" required>
@@ -182,7 +183,7 @@ export default function AssessmentWizard() {
                 checked={contact.consentProcessing}
                 onChange={(v) => setContact({ ...contact, consentProcessing: v })}
                 required
-                text="I consent to the processing of my photos and the information I provided to generate an educational hair-loss estimate."
+                text="I consent to my photos and the information I provided being analyzed by an AI system to generate an educational hair-loss estimate."
               />
               <Consent
                 checked={contact.consentEducational}

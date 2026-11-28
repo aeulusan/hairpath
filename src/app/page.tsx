@@ -113,7 +113,7 @@ export default function Home() {
                 className="mt-5 max-w-xl text-lg text-zinc-600"
               >
                 Take a few guided photos with your camera and get an educational
-                estimate of your stage, graft range, and options. If surgery
+                AI estimate of your stage, graft range, and options. If surgery
                 isn&apos;t the right next step, we&apos;ll say so.
               </motion.p>
               <motion.div

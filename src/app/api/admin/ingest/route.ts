@@ -1,6 +1,6 @@
 import { generateProfile } from "@/lib/discover-analysis";
 import { listClinics, listSources, seedClinics } from "@/lib/discover-db";
-import { ingestClinic } from "@/lib/ingest";
+import { ingestClinic, ingestSacekimiBoard } from "@/lib/ingest";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -18,6 +18,8 @@ export async function POST(req: Request) {
   seedClinics();
   const clinics = listClinics();
   const only = url.searchParams.get("slug");
+  // Permissioned forum board first, so new sources feed profile regeneration.
+  const sacekimi = await ingestSacekimiBoard(clinics);
   const results = [];
   for (const clinic of clinics) {
     if (only && clinic.slug !== only) continue;
@@ -30,5 +32,5 @@ export async function POST(req: Request) {
     const back = new URL(`/admin?token=${encodeURIComponent(expected)}`, req.url);
     return Response.redirect(back, 303);
   }
-  return NextResponse.json({ ran: results.length, results });
+  return NextResponse.json({ ran: results.length, sacekimi, results });
 }

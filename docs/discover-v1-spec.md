@@ -70,7 +70,8 @@ Weekly cron (GitHub Action or local `npm run ingest` to start — no infra until
 4. **Manual additions**: a founder can paste a URL into the seed file with a note; pipeline treats it as a source.
 5. **Entity resolution**: Claude pass to confirm the content is actually about that clinic (name collisions are common) — discard ambiguous hits.
 6. **Reddit** (added post-v1): official Data API via a script app (`REDDIT_CLIENT_ID`/`SECRET`), free tier; quoted-phrase search, NSFW filtered, permalink + selftext excerpt stored. Revisit commercial licensing before large-scale use.
-7. **Forums** (added post-v1): Brave Search API (`BRAVE_SEARCH_API_KEY`) with site-restricted queries over hairrestorationnetwork.com, baldtruthtalk.com, forum.hairsite.com, hairlosstalk.com — licensed search results, no board scraping.
+7. **sacekimisonuclari.com** (added post-v1): Turkish SMF results forum, scraped with the owner's permission (verbal agreement with Ali, 2026-11-28 — get it in writing) on condition of visible attribution. Pipeline reads the clinic-classified board (board 25), matches thread titles to clinics with Turkish-folded alias matching, stores thread link + reply/view counts + last-post date; profile pages show a credit line.
+8. **Forums** (added post-v1): Brave Search API (`BRAVE_SEARCH_API_KEY`) with site-restricted queries over hairrestorationnetwork.com, baldtruthtalk.com, forum.hairsite.com, hairlosstalk.com — licensed search results, no board scraping.
 
 ## 5. Summarization layer
 

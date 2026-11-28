@@ -1,3 +1,4 @@
+import seedData from "@/config/seed-clinics.json";
 import { Clinic, upsertSource } from "./discover-db";
 
 // Source ingestion for discover. News via Google News RSS (no key needed);
@@ -207,6 +208,125 @@ async function ingestForums(clinic: Clinic, term: string): Promise<number> {
     if (id !== null) added++;
   }
   return added;
+}
+
+// --- sacekimisonuclari.com ---------------------------------------------
+// Turkish results forum (SMF). Scraped WITH the site owner's permission,
+// agreed with Ali 2026-11-28, on the condition that the source is credited —
+// the profile page shows a visible credit line and links every thread.
+// Board 25 ("Sonuçlanmış tüm konular") classifies result threads by clinic.
+
+const SACEKIMI_BASE = "https://www.sacekimisonuclari.com";
+const SACEKIMI_BOARD_PAGES = ["25.0", "25.50"];
+const UA = "hairpath-research-bot/0.1 (indexing with site owner's permission)";
+
+const TR_MONTHS: Record<string, string> = {
+  ocak: "01", subat: "02", mart: "03", nisan: "04", mayis: "05", haziran: "06",
+  temmuz: "07", agustos: "08", eylul: "09", ekim: "10", kasim: "11", aralik: "12",
+};
+
+/** Lowercase + fold Turkish diacritics so "AYGIN" matches "Aygın". */
+function turkishNorm(s: string): string {
+  return s
+    .toLocaleLowerCase("tr")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ı/g, "i");
+}
+
+function parseTurkishDate(block: string): string | null {
+  const m = block.match(/(\d{1,2})\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)\s+(\d{4})/);
+  if (!m) return null;
+  const month = TR_MONTHS[turkishNorm(m[2])];
+  if (!month) return null;
+  return `${m[3]}-${month}-${m[1].padStart(2, "0")}T12:00:00.000Z`;
+}
+
+export interface SacekimiStats {
+  threads: number;
+  matched: number;
+  errors: string[];
+}
+
+export async function ingestSacekimiBoard(clinics: Clinic[]): Promise<SacekimiStats> {
+  const stats: SacekimiStats = { threads: 0, matched: 0, errors: [] };
+  const aliasBySlug = new Map(
+    seedData.clinics.map((c) => [c.slug, "aliases" in c ? (c.aliases as string[]) : []]),
+  );
+  const targets = clinics
+    .filter((c) => c.country === "Turkey")
+    .map((c) => ({
+      clinic: c,
+      terms: [...new Set([...(aliasBySlug.get(c.slug) ?? []), ...searchTerms(c)])]
+        .filter((t) => t.length >= 4)
+        .map(turkishNorm),
+    }))
+    .filter((t) => t.terms.length > 0);
+
+  const seen = new Set<string>();
+  for (const page of SACEKIMI_BOARD_PAGES) {
+    try {
+      const res = await fetch(`${SACEKIMI_BASE}/index.php?board=${page}`, {
+        headers: { "User-Agent": UA },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) throw new Error(`board ${page}: ${res.status}`);
+      const html = await res.text();
+      // Pass 1: every topic anchor. A row has several anchors for the same
+      // topic (icon, subject, « 1 2 » pagination) — keep the first non-numeric
+      // text as the title, the first position as the row start.
+      const anchorRe = /topic=(\d+)\.0[^"]*"[^>]*>([^<]{1,200})<\/a>/g;
+      const order: string[] = [];
+      const rowStart = new Map<string, number>();
+      const titles = new Map<string, string>();
+      for (const m of html.matchAll(anchorRe)) {
+        const id = m[1];
+        const text = m[2].trim();
+        if (!rowStart.has(id)) {
+          rowStart.set(id, m.index ?? 0);
+          order.push(id);
+        }
+        if (!titles.has(id) && text.length >= 4 && !/^[\d\s«»]+$/.test(text)) {
+          titles.set(id, text);
+        }
+      }
+      // Pass 2: stats live between this row's first anchor and the next row's.
+      const statRe = /([\d.,]+)\s*Yanıt[\s\S]{0,120}?([\d.,]+)\s*Gösterim/;
+      for (let i = 0; i < order.length; i++) {
+        const topicId = order[i];
+        if (seen.has(topicId)) continue;
+        seen.add(topicId);
+        const title = titles.get(topicId);
+        if (!title) continue;
+        stats.threads++;
+        const start = rowStart.get(topicId) ?? 0;
+        const end = i + 1 < order.length ? (rowStart.get(order[i + 1]) ?? start + 2500) : start + 2500;
+        const block = html.slice(start, end);
+        const stat = block.match(statRe);
+        const tail = stat ? block.slice((stat.index ?? 0) + stat[0].length) : block;
+        const normTitle = turkishNorm(title);
+        for (const { clinic, terms } of targets) {
+          if (!terms.some((t) => normTitle.includes(t))) continue;
+          const id = upsertSource({
+            clinicId: clinic.id,
+            kind: "forum",
+            url: `${SACEKIMI_BASE}/index.php?topic=${topicId}.0`,
+            title,
+            author: "sacekimisonuclari.com",
+            publishedAt: parseTurkishDate(tail),
+            rawExcerpt: stat
+              ? `${stat[1]} yanıt · ${stat[2]} görüntülenme — kliniğe göre sınıflandırılmış sonuç konusu`
+              : "Kliniğe göre sınıflandırılmış sonuç konusu",
+          });
+          if (id !== null) stats.matched++;
+        }
+      }
+    } catch (e) {
+      stats.errors.push(e instanceof Error ? e.message : String(e));
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  return stats;
 }
 
 export async function ingestClinic(clinic: Clinic): Promise<IngestStats> {

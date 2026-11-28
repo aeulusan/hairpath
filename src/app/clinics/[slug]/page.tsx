@@ -178,6 +178,20 @@ export default async function ClinicPage({
                 </li>
               ))}
             </ul>
+            {sources.some((s) => s.url.includes("sacekimisonuclari.com")) && (
+              <p className="mt-3 text-xs text-zinc-500">
+                Forum thread data from{" "}
+                <a
+                  href="https://www.sacekimisonuclari.com"
+                  target="_blank"
+                  rel="noopener"
+                  className="underline"
+                >
+                  sacekimisonuclari.com
+                </a>
+                , included with the site&apos;s permission.
+              </p>
+            )}
           </section>
         )}
 

@@ -1,13 +1,13 @@
 {
   "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess.",
   "clinics": [
-    { "slug": "ulusan-clinic", "name": "Dr Ulusan Clinic | medicalhair", "city": null, "country": "Turkey", "founderAffiliated": true },
-    { "slug": "smile-hair-clinic", "name": "Smile Hair Clinic", "city": "Istanbul", "country": "Turkey" },
-    { "slug": "cosmedica", "name": "Cosmedica Clinic", "city": "Istanbul", "country": "Turkey" },
-    { "slug": "dr-serkan-aygin", "name": "Dr. Serkan Aygin Clinic", "city": "Istanbul", "country": "Turkey" },
-    { "slug": "vera-clinic", "name": "Vera Clinic", "city": "Istanbul", "country": "Turkey" },
-    { "slug": "asmed", "name": "ASMED (Dr. Koray Erdogan)", "city": "Istanbul", "country": "Turkey" },
-    { "slug": "hlc-hairline-clinic", "name": "HLC Hairline Clinic", "city": "Ankara", "country": "Turkey" },
+    { "slug": "ulusan-clinic", "name": "Dr Ulusan Clinic | medicalhair", "city": null, "country": "Turkey", "founderAffiliated": true, "aliases": ["Sibel Ulusan", "Ulusan"] },
+    { "slug": "smile-hair-clinic", "name": "Smile Hair Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Smile Hair"] },
+    { "slug": "cosmedica", "name": "Cosmedica Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Cosmedica", "Levent Acar"] },
+    { "slug": "dr-serkan-aygin", "name": "Dr. Serkan Aygin Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Serkan Aygın", "Serkan Aygin"] },
+    { "slug": "vera-clinic", "name": "Vera Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Vera Clinic"] },
+    { "slug": "asmed", "name": "ASMED (Dr. Koray Erdogan)", "city": "Istanbul", "country": "Turkey", "aliases": ["Asmed", "Koray Erdogan", "Koray Erdoğan"] },
+    { "slug": "hlc-hairline-clinic", "name": "HLC Hairline Clinic", "city": "Ankara", "country": "Turkey", "aliases": ["Hairline Clinic"] },
     { "slug": "eugenix", "name": "Eugenix Hair Sciences", "city": null, "country": "India" },
     { "slug": "hasson-and-wong", "name": "Hasson & Wong", "city": "Vancouver", "country": "Canada" },
     { "slug": "bosley", "name": "Bosley", "city": null, "country": "United States" }

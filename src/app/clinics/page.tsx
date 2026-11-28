@@ -17,10 +17,10 @@ export default function ClinicsIndexPage() {
 
   const ranked = clinics
     .map((c) => {
-      const m = counts.get(c.id) ?? { recent: 0, prior: 0 };
+      const m = counts.get(c.id) ?? { recent: 0, prior: 0, total: 0 };
       return { clinic: c, ...m, published: getProfile(c.id)?.review_status === "approved" };
     })
-    .sort((a, b) => b.recent - a.recent);
+    .sort((a, b) => b.recent - a.recent || b.total - a.total);
 
   return (
     <div className="min-h-screen">
@@ -51,7 +51,7 @@ export default function ClinicsIndexPage() {
           Most discussed recently
         </h2>
         <div className="mt-3 divide-y divide-zinc-100 rounded-2xl border border-zinc-200">
-          {ranked.map(({ clinic, recent, prior, published }) => (
+          {ranked.map(({ clinic, recent, prior, total, published }) => (
             <Link
               key={clinic.id}
               href={`/clinics/${clinic.slug}`}
@@ -74,7 +74,10 @@ export default function ClinicsIndexPage() {
                 </span>
               )}
               <span className="ml-auto text-sm text-zinc-500">
-                {recent} mention{recent === 1 ? "" : "s"} / 60d
+                {recent > 0 && (
+                  <span className="font-medium text-zinc-700">{recent} recent · </span>
+                )}
+                {total} source{total === 1 ? "" : "s"}
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${

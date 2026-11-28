@@ -209,20 +209,25 @@ export function mentionsByMonth(clinicId: number, months = 12): { month: string;
   return rows.reverse();
 }
 
-export function mentionCounts(): Map<number, { recent: number; prior: number }> {
+export function mentionCounts(): Map<number, { recent: number; prior: number; total: number }> {
+  // UTC-safe month keys: local-Date + toISOString shifts the month boundary
+  // in non-UTC timezones, silently dropping a month from the window.
   const now = new Date();
-  const monthStr = (d: Date) => d.toISOString().slice(0, 7);
-  const recentMonths = [monthStr(now), monthStr(new Date(now.getFullYear(), now.getMonth() - 1, 1))];
-  const priorMonths = [
-    monthStr(new Date(now.getFullYear(), now.getMonth() - 2, 1)),
-    monthStr(new Date(now.getFullYear(), now.getMonth() - 3, 1)),
-  ];
+  const key = (offset: number) => {
+    const months = now.getUTCFullYear() * 12 + now.getUTCMonth() + offset;
+    const y = Math.floor(months / 12);
+    const m = ((months % 12) + 12) % 12;
+    return `${y}-${String(m + 1).padStart(2, "0")}`;
+  };
+  const recentMonths = [key(0), key(-1)];
+  const priorMonths = [key(-2), key(-3)];
   const rows = db()
     .prepare(`SELECT clinic_id, month, COUNT(*) as count FROM clinic_mentions GROUP BY clinic_id, month`)
     .all() as { clinic_id: number; month: string; count: number }[];
-  const map = new Map<number, { recent: number; prior: number }>();
+  const map = new Map<number, { recent: number; prior: number; total: number }>();
   for (const r of rows) {
-    const entry = map.get(r.clinic_id) ?? { recent: 0, prior: 0 };
+    const entry = map.get(r.clinic_id) ?? { recent: 0, prior: 0, total: 0 };
+    entry.total += r.count;
     if (recentMonths.includes(r.month)) entry.recent += r.count;
     else if (priorMonths.includes(r.month)) entry.prior += r.count;
     map.set(r.clinic_id, entry);

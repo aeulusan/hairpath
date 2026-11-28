@@ -2,6 +2,7 @@
 
 import PhotoCapture, { PhotoMap } from "@/components/PhotoCapture";
 import { Contact, contactSchema, Intake, intakeSchema, PHOTO_ANGLES } from "@/lib/types";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -86,6 +87,22 @@ export default function AssessmentWizard() {
         ))}
       </ol>
 
+      <div className="relative mb-8 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+        <motion.div
+          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+          animate={{ width: `${((STEPS.indexOf(step) + 1) / STEPS.length) * 100}%` }}
+          transition={{ type: "spring", stiffness: 160, damping: 24 }}
+        />
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={step}
+          initial={{ opacity: 0, x: 32 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -32 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
       {step === "intake" && (
         <IntakeStep
           intake={intake}
@@ -191,6 +208,8 @@ export default function AssessmentWizard() {
           />
         </section>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
@@ -269,14 +288,16 @@ function NavButtons({
       ) : (
         <span />
       )}
-      <button
+      <motion.button
         type="button"
+        whileHover={nextDisabled ? {} : { scale: 1.03 }}
+        whileTap={nextDisabled ? {} : { scale: 0.96 }}
         onClick={onNext}
         disabled={nextDisabled}
-        className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
+        className="rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:shadow-none"
       >
         {nextLabel}
-      </button>
+      </motion.button>
     </div>
   );
 }
@@ -418,18 +439,21 @@ function Choice({
         {options.map((opt) => {
           const selected = multi ? values?.includes(opt) : value === opt;
           return (
-            <button
+            <motion.button
               key={opt}
               type="button"
+              whileTap={{ scale: 0.92 }}
+              animate={selected ? { scale: [1, 1.06, 1] } : {}}
+              transition={{ duration: 0.25 }}
               onClick={() => (multi ? onToggle?.(opt) : onSelect?.(opt))}
-              className={`rounded-full border px-3.5 py-1.5 text-sm ${
+              className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${
                 selected
                   ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-800"
                   : "border-zinc-300 text-zinc-600 hover:border-zinc-400"
               }`}
             >
               {optionLabels?.[opt] ?? opt}
-            </button>
+            </motion.button>
           );
         })}
       </div>

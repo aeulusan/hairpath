@@ -18,3 +18,46 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Soft floating gradient blobs for the hero */
+@keyframes blob-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(40px, -30px) scale(1.08);
+  }
+  66% {
+    transform: translate(-30px, 24px) scale(0.95);
+  }
+}
+.animate-blob {
+  animation: blob-float 14s ease-in-out infinite;
+}
+.animation-delay-3000 {
+  animation-delay: 3s;
+}
+.animation-delay-6000 {
+  animation-delay: 6s;
+}
+
+/* Marquee for the verification-criteria strip */
+@keyframes marquee-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee-x 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blob,
+  .animate-marquee {
+    animation: none;
+  }
+}

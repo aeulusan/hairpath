@@ -8,8 +8,19 @@ export interface IngestStats {
   clinic: string;
   news: number;
   youtube: number;
+  reddit: number;
+  forums: number;
   errors: string[];
 }
+
+// Forums worth covering, searched through the Brave Search API (licensed,
+// BRAVE_SEARCH_API_KEY) rather than scraped.
+const FORUM_SITES = [
+  "hairrestorationnetwork.com",
+  "baldtruthtalk.com",
+  "forum.hairsite.com",
+  "hairlosstalk.com",
+];
 
 function stripHtml(s: string): string {
   return s
@@ -98,19 +109,131 @@ async function ingestYouTube(clinic: Clinic, term: string): Promise<number> {
   return added;
 }
 
+// Reddit via the official Data API (free tier): create a "script" app at
+// reddit.com/prefs/apps and set REDDIT_CLIENT_ID / REDDIT_CLIENT_SECRET.
+// Unauthenticated JSON is blocked from server IPs (403).
+const REDDIT_UA = "hairpath-research-bot/0.1";
+let redditToken: { token: string; exp: number } | null = null;
+
+async function getRedditToken(): Promise<string | null> {
+  const id = process.env.REDDIT_CLIENT_ID;
+  const secret = process.env.REDDIT_CLIENT_SECRET;
+  if (!id || !secret) return null;
+  if (redditToken && redditToken.exp > Date.now()) return redditToken.token;
+  const res = await fetch("https://www.reddit.com/api/v1/access_token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "User-Agent": REDDIT_UA,
+    },
+    body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`reddit auth ${res.status}`);
+  const d = (await res.json()) as { access_token: string; expires_in: number };
+  redditToken = { token: d.access_token, exp: Date.now() + (d.expires_in - 60) * 1000 };
+  return redditToken.token;
+}
+
+async function ingestReddit(clinic: Clinic, term: string): Promise<number> {
+  const token = await getRedditToken();
+  if (!token) return 0;
+  const q = encodeURIComponent(`"${term}"`);
+  const url = `https://oauth.reddit.com/search?q=${q}&sort=relevance&t=all&limit=25`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}`, "User-Agent": REDDIT_UA },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`reddit ${res.status}`);
+  const data = (await res.json()) as {
+    data?: {
+      children?: {
+        data: {
+          permalink: string;
+          title: string;
+          selftext?: string;
+          subreddit: string;
+          created_utc: number;
+          over_18?: boolean;
+        };
+      }[];
+    };
+  };
+  let added = 0;
+  for (const child of data.data?.children ?? []) {
+    const p = child.data;
+    if (!p?.permalink || p.over_18) continue;
+    const id = upsertSource({
+      clinicId: clinic.id,
+      kind: "reddit",
+      url: `https://www.reddit.com${p.permalink}`,
+      title: p.title,
+      author: `r/${p.subreddit}`,
+      publishedAt: new Date(p.created_utc * 1000).toISOString(),
+      rawExcerpt: p.selftext?.trim() || null,
+    });
+    if (id !== null) added++;
+  }
+  return added;
+}
+
+// Forum threads via Brave Search API, restricted to known hair-loss forums.
+async function ingestForums(clinic: Clinic, term: string): Promise<number> {
+  const key = process.env.BRAVE_SEARCH_API_KEY;
+  if (!key) return 0;
+  const sites = FORUM_SITES.map((s) => `site:${s}`).join(" OR ");
+  const q = encodeURIComponent(`"${term}" (${sites})`);
+  const res = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${q}&count=20`, {
+    headers: { "X-Subscription-Token": key, Accept: "application/json" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`brave ${res.status}`);
+  const data = (await res.json()) as {
+    web?: { results?: { url: string; title: string; description?: string; page_age?: string }[] };
+  };
+  let added = 0;
+  for (const r of data.web?.results ?? []) {
+    if (!FORUM_SITES.some((s) => r.url.includes(s))) continue;
+    const id = upsertSource({
+      clinicId: clinic.id,
+      kind: "forum",
+      url: r.url,
+      title: r.title,
+      author: new URL(r.url).hostname.replace(/^www\./, ""),
+      publishedAt: r.page_age ? new Date(r.page_age).toISOString() : null,
+      rawExcerpt: r.description ?? null,
+    });
+    if (id !== null) added++;
+  }
+  return added;
+}
+
 export async function ingestClinic(clinic: Clinic): Promise<IngestStats> {
-  const stats: IngestStats = { clinic: clinic.name, news: 0, youtube: 0, errors: [] };
+  const stats: IngestStats = {
+    clinic: clinic.name,
+    news: 0,
+    youtube: 0,
+    reddit: 0,
+    forums: 0,
+    errors: [],
+  };
+  const sources: [keyof Pick<IngestStats, "news" | "youtube" | "reddit" | "forums">, (c: Clinic, t: string) => Promise<number>][] = [
+    ["news", ingestNews],
+    ["youtube", ingestYouTube],
+    ["reddit", ingestReddit],
+    ["forums", ingestForums],
+  ];
   for (const term of searchTerms(clinic)) {
-    try {
-      stats.news += await ingestNews(clinic, term);
-    } catch (e) {
-      stats.errors.push(`news "${term}": ${e instanceof Error ? e.message : e}`);
+    for (const [name, fn] of sources) {
+      try {
+        stats[name] += await fn(clinic, term);
+      } catch (e) {
+        stats.errors.push(`${name} "${term}": ${e instanceof Error ? e.message : e}`);
+      }
     }
-    try {
-      stats.youtube += await ingestYouTube(clinic, term);
-    } catch (e) {
-      stats.errors.push(`youtube "${term}": ${e instanceof Error ? e.message : e}`);
-    }
+    // Be polite to Reddit's unauthenticated endpoint between terms.
+    await new Promise((r) => setTimeout(r, 1500));
   }
   return stats;
 }

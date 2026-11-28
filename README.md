@@ -28,6 +28,7 @@ Without `ANTHROPIC_API_KEY` the funnel works end-to-end with a clearly-labeled m
 | Photo quality | client canvas checks: brightness + Laplacian blur (`src/lib/photo-quality.ts`) | add MediaPipe FaceLandmarker: face presence + head pose per angle |
 | Uploads | client-side compress → JPEG @1600px (`browser-image-compression`); canvas re-encode strips EXIF/GPS | keep |
 | Admin | token-gated `/admin` | real auth (Clerk/Supabase) + clinic portal |
+| Discover sources | Google News RSS (keyless); Reddit Data API, YouTube, Brave forum search — each enabled by its env key | weekly cron hitting `/api/admin/ingest` |
 
 ## Compliance notes (US)
 

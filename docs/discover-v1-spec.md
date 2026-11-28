@@ -69,7 +69,8 @@ Weekly cron (GitHub Action or local `npm run ingest` to start — no infra until
 3. **News/articles**: Google News RSS per clinic name; GDELT as backup. Fetch → readability-extract → store excerpt + link.
 4. **Manual additions**: a founder can paste a URL into the seed file with a note; pipeline treats it as a source.
 5. **Entity resolution**: Claude pass to confirm the content is actually about that clinic (name collisions are common) — discard ambiguous hits.
-6. **Deferred**: Reddit (needs commercial API agreement — revisit when profiles prove they rank); forums (link-out only, no ingestion).
+6. **Reddit** (added post-v1): official Data API via a script app (`REDDIT_CLIENT_ID`/`SECRET`), free tier; quoted-phrase search, NSFW filtered, permalink + selftext excerpt stored. Revisit commercial licensing before large-scale use.
+7. **Forums** (added post-v1): Brave Search API (`BRAVE_SEARCH_API_KEY`) with site-restricted queries over hairrestorationnetwork.com, baldtruthtalk.com, forum.hairsite.com, hairlosstalk.com — licensed search results, no board scraping.
 
 ## 5. Summarization layer
 

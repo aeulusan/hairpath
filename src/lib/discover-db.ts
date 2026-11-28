@@ -5,7 +5,7 @@ import { getDb } from "./db";
 // and generated research profiles. Profiles are drafts until a human approves.
 
 export type VerificationStatus = "none" | "in_progress" | "verified_partner";
-export type SourceKind = "youtube" | "news" | "article" | "manual";
+export type SourceKind = "youtube" | "news" | "reddit" | "forum" | "article" | "manual";
 export type ReviewStatus = "draft" | "approved";
 
 export interface Clinic {

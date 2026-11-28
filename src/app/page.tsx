@@ -1,5 +1,8 @@
 "use client";
 
+import BorderBeam from "@/components/ui/BorderBeam";
+import DotPattern from "@/components/ui/DotPattern";
+import SpotlightCard from "@/components/ui/SpotlightCard";
 import { BRAND } from "@/config/brand";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -78,9 +81,8 @@ export default function Home() {
         {/* Hero */}
         <section className="relative isolate overflow-hidden">
           <div className="pointer-events-none absolute inset-0 -z-10">
-            <div className="animate-blob absolute -top-24 left-[8%] h-96 w-96 rounded-full bg-emerald-200/50 blur-3xl" />
-            <div className="animate-blob animation-delay-3000 absolute top-32 right-[4%] h-[28rem] w-[28rem] rounded-full bg-teal-200/40 blur-3xl" />
-            <div className="animate-blob animation-delay-6000 absolute -bottom-24 left-[35%] h-80 w-80 rounded-full bg-cyan-100/60 blur-3xl" />
+            <DotPattern className="text-zinc-300/80 [mask-image:radial-gradient(ellipse_60%_55%_at_50%_35%,black,transparent)]" />
+            <div className="absolute -top-32 right-[10%] h-96 w-96 rounded-full bg-emerald-100/50 blur-3xl" />
           </div>
 
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 pt-36 pb-20 lg:grid-cols-[1.15fr_0.85fr] lg:pt-44 lg:pb-28">
@@ -89,22 +91,22 @@ export default function Home() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/70 px-3.5 py-1.5 text-xs font-medium text-emerald-800 shadow-sm"
+                className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium shadow-sm"
               >
                 <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-                Free · 2 minutes · No account
+                <span className="animate-shiny-text bg-[linear-gradient(110deg,transparent_40%,rgba(16,185,129,0.9)_50%,transparent_60%)] bg-[length:200%_100%] bg-clip-text text-zinc-600 [-webkit-background-clip:text]">
+                  Free · 2 minutes · No account
+                </span>
               </motion.p>
               <motion.h1
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.08 }}
-                className="mt-5 text-4xl font-bold tracking-tight text-zinc-900 sm:text-6xl"
+                className="font-display mt-6 text-5xl tracking-tight text-zinc-950 sm:text-7xl"
               >
                 Know where your hair{" "}
-                <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 bg-clip-text text-transparent">
-                  really stands
-                </span>{" "}
-                — before any clinic pitches you.
+                <em className="text-emerald-700">really stands</em> — before any
+                clinic pitches you.
               </motion.h1>
               <motion.p
                 initial={{ opacity: 0, y: 24 }}
@@ -145,8 +147,9 @@ export default function Home() {
               <motion.div
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="rounded-3xl border border-white/60 bg-white/80 p-6 shadow-2xl shadow-emerald-900/10 backdrop-blur-xl"
+                className="relative rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xl shadow-emerald-900/10"
               >
+                <BorderBeam />
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold tracking-wide text-zinc-400 uppercase">
                     Sample result
@@ -189,17 +192,14 @@ export default function Home() {
         <section className="mx-auto max-w-6xl px-6 py-10">
           <div className="grid gap-6 sm:grid-cols-3">
             {STEPS.map((step, i) => (
-              <motion.div
-                key={step.title}
-                {...fadeUp}
-                transition={{ duration: 0.5, delay: i * 0.12 }}
-                className="group rounded-3xl border border-zinc-200 bg-white p-7 transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-900/5"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 transition group-hover:scale-110">
-                  {step.icon}
-                </span>
-                <h2 className="mt-5 text-lg font-semibold text-zinc-900">{step.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{step.body}</p>
+              <motion.div key={step.title} {...fadeUp} transition={{ duration: 0.5, delay: i * 0.12 }}>
+                <SpotlightCard className="h-full rounded-3xl border border-zinc-200 bg-white p-7 transition hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-900/5">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                    {step.icon}
+                  </span>
+                  <h2 className="mt-5 text-lg font-semibold text-zinc-900">{step.title}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">{step.body}</p>
+                </SpotlightCard>
               </motion.div>
             ))}
           </div>
@@ -235,8 +235,9 @@ export default function Home() {
               <div className="absolute -top-20 left-1/4 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
               <div className="absolute -bottom-24 right-1/5 h-72 w-72 rounded-full bg-teal-400/15 blur-3xl" />
             </div>
-            <h2 className="relative text-3xl font-bold text-white">
-              Built to be honest, not to sell you surgery
+            <h2 className="font-display relative text-4xl text-white">
+              Built to be <em className="text-emerald-300">honest</em>, not to sell
+              you surgery
             </h2>
             <p className="relative mx-auto mt-4 max-w-2xl text-zinc-300">
               Clinics have an incentive to quote high and operate early. Our

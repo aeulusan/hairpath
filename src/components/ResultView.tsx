@@ -67,7 +67,7 @@ export default function ResultView({
 
   return (
     <div>
-      <motion.h1 {...reveal(0)} className="text-2xl font-bold text-zinc-900">
+      <motion.h1 {...reveal(0)} className="font-display text-4xl text-zinc-950">
         Your assessment, {firstName}
       </motion.h1>
 

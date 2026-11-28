@@ -37,7 +37,7 @@ export default function ClinicsIndexPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
-        <h1 className="text-3xl font-bold text-zinc-900">Clinic research</h1>
+        <h1 className="font-display text-5xl text-zinc-950">Clinic research</h1>
         <p className="mt-2 max-w-2xl text-zinc-600">
           What public videos, articles, and news actually say about hair transplant clinics —
           summarized neutrally, every source linked.{" "}

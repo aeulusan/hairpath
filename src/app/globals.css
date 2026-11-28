@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-instrument-serif);
 }
 
 /* Light-only for MVP: the UI uses explicit zinc/emerald utilities. */
@@ -55,9 +56,37 @@ body {
   animation: marquee-x 28s linear infinite;
 }
 
+/* Magic UI-style border beam: a glowing dash orbiting the card's border */
+@keyframes border-beam {
+  to {
+    offset-distance: 100%;
+  }
+}
+.animate-border-beam {
+  animation: border-beam 7s linear infinite;
+}
+
+/* Magic UI-style shiny text sweep */
+@keyframes shiny-sweep {
+  0%,
+  90%,
+  100% {
+    background-position: calc(-100% - 100px) 0;
+  }
+  30%,
+  60% {
+    background-position: calc(100% + 100px) 0;
+  }
+}
+.animate-shiny-text {
+  animation: shiny-sweep 6s cubic-bezier(0.6, 0.6, 0, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-blob,
-  .animate-marquee {
+  .animate-marquee,
+  .animate-border-beam,
+  .animate-shiny-text {
     animation: none;
   }
 }

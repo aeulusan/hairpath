@@ -18,7 +18,7 @@ export default function MethodologyPage() {
       </header>
 
       <main className="mx-auto max-w-2xl px-6 py-8">
-        <h1 className="text-3xl font-bold text-zinc-900">How our clinic research works</h1>
+        <h1 className="font-display text-4xl text-zinc-950">How our clinic research works</h1>
 
         <div className="mt-6 space-y-6 text-[15px] leading-relaxed text-zinc-700">
           <section>

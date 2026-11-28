@@ -114,7 +114,7 @@ export default function AssessmentWizard() {
 
       {step === "photos" && (
         <section>
-          <h2 className="text-xl font-semibold text-zinc-900">Add your photos</h2>
+          <h2 className="font-display text-3xl text-zinc-950">Add your photos</h2>
           <p className="mt-1 mb-6 text-sm text-zinc-500">
             Clear photos are what make the estimate accurate. Push hair back, use
             bright even light, and ask someone to help with the back of your head.
@@ -136,7 +136,7 @@ export default function AssessmentWizard() {
 
       {step === "contact" && (
         <section>
-          <h2 className="text-xl font-semibold text-zinc-900">Get your result</h2>
+          <h2 className="font-display text-3xl text-zinc-950">Get your result</h2>
           <p className="mt-1 mb-6 text-sm text-zinc-500">
             Your photos are analyzed by AI — the estimate arrives in about half a
             minute.
@@ -316,7 +316,7 @@ function IntakeStep({
 }) {
   return (
     <section>
-      <h2 className="text-xl font-semibold text-zinc-900">About your hair loss</h2>
+      <h2 className="font-display text-3xl text-zinc-950">About your hair loss</h2>
       <p className="mt-1 mb-6 text-sm text-zinc-500">
         Takes about a minute. Honest answers make the estimate useful.
       </p>

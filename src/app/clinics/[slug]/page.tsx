@@ -63,7 +63,7 @@ export default async function ClinicPage({
       <main className="mx-auto max-w-3xl px-6 py-8">
         {/* 1. Header */}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-bold text-zinc-900">{clinic.name}</h1>
+          <h1 className="font-display text-4xl text-zinc-950">{clinic.name}</h1>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>
             {badge.label}
           </span>

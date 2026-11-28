@@ -1,0 +1,15 @@
+{
+  "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess.",
+  "clinics": [
+    { "slug": "ulusan-clinic", "name": "Ulusan Clinic", "city": null, "country": "Turkey", "founderAffiliated": true },
+    { "slug": "smile-hair-clinic", "name": "Smile Hair Clinic", "city": "Istanbul", "country": "Turkey" },
+    { "slug": "cosmedica", "name": "Cosmedica Clinic", "city": "Istanbul", "country": "Turkey" },
+    { "slug": "dr-serkan-aygin", "name": "Dr. Serkan Aygin Clinic", "city": "Istanbul", "country": "Turkey" },
+    { "slug": "vera-clinic", "name": "Vera Clinic", "city": "Istanbul", "country": "Turkey" },
+    { "slug": "asmed", "name": "ASMED (Dr. Koray Erdogan)", "city": "Istanbul", "country": "Turkey" },
+    { "slug": "hlc-hairline-clinic", "name": "HLC Hairline Clinic", "city": "Ankara", "country": "Turkey" },
+    { "slug": "eugenix", "name": "Eugenix Hair Sciences", "city": null, "country": "India" },
+    { "slug": "hasson-and-wong", "name": "Hasson & Wong", "city": "Vancouver", "country": "Canada" },
+    { "slug": "bosley", "name": "Bosley", "city": null, "country": "United States" }
+  ]
+}

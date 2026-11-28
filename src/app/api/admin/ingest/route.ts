@@ -1,0 +1,34 @@
+import { generateProfile } from "@/lib/discover-analysis";
+import { listClinics, listSources, seedClinics } from "@/lib/discover-db";
+import { ingestClinic } from "@/lib/ingest";
+import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+// Weekly pipeline trigger: curl -X POST "<host>/api/admin/ingest?token=..."
+// Seeds clinics, pulls new sources, regenerates draft profiles.
+export async function POST(req: Request) {
+  const url = new URL(req.url);
+  const expected = process.env.ADMIN_TOKEN;
+  if (!expected || url.searchParams.get("token") !== expected) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
+  seedClinics();
+  const clinics = listClinics();
+  const only = url.searchParams.get("slug");
+  const results = [];
+  for (const clinic of clinics) {
+    if (only && clinic.slug !== only) continue;
+    const stats = await ingestClinic(clinic);
+    const sources = listSources(clinic.id);
+    const profile = await generateProfile(clinic, sources);
+    results.push({ ...stats, sources: sources.length, profile: profile.status, profileError: profile.error });
+  }
+  if (url.searchParams.get("redirect")) {
+    const back = new URL(`/admin?token=${encodeURIComponent(expected)}`, req.url);
+    return Response.redirect(back, 303);
+  }
+  return NextResponse.json({ ran: results.length, results });
+}

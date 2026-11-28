@@ -17,7 +17,7 @@ import type {
 // contend for the file (SQLITE_BUSY during page-data collection).
 let _db: Database.Database | null = null;
 
-function getDb(): Database.Database {
+export function getDb(): Database.Database {
   if (_db) return _db;
   const dataDir = path.join(process.cwd(), "data");
   fs.mkdirSync(dataDir, { recursive: true });

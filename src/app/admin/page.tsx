@@ -1,4 +1,5 @@
 import { listAssessments } from "@/lib/db";
+import { getProfile, listClinics, listSources, seedClinics } from "@/lib/discover-db";
 import { LEAD_STATUSES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -136,7 +137,78 @@ export default async function AdminPage({
           <p className="text-sm text-zinc-500">No leads yet.</p>
         )}
       </div>
+
+      <DiscoverSection token={token} />
     </Shell>
+  );
+}
+
+function DiscoverSection({ token }: { token: string }) {
+  seedClinics();
+  const clinics = listClinics();
+  return (
+    <div className="mt-12">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-zinc-900">Discover — clinic profiles</h2>
+        <form action={`/api/admin/ingest?token=${encodeURIComponent(token)}&redirect=1`} method="POST">
+          <button className="rounded bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
+            Run ingestion now
+          </button>
+        </form>
+      </div>
+      <p className="mt-1 text-xs text-zinc-500">
+        Profiles publish only after approval. Demo profiles (no API key) are placeholders and should
+        not be approved in production.
+      </p>
+      <div className="mt-4 space-y-2">
+        {clinics.map((clinic) => {
+          const profile = getProfile(clinic.id);
+          const sourceCount = listSources(clinic.id).length;
+          return (
+            <div
+              key={clinic.id}
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 p-3 text-sm"
+            >
+              <a href={`/clinics/${clinic.slug}`} className="font-medium text-zinc-900 hover:underline">
+                {clinic.name}
+              </a>
+              {clinic.founder_affiliated && (
+                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">
+                  founder-affiliated
+                </span>
+              )}
+              <span className="text-zinc-500">{sourceCount} sources</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  !profile
+                    ? "bg-zinc-100 text-zinc-500"
+                    : profile.review_status === "approved"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-800"
+                }`}
+              >
+                {!profile ? "no profile" : profile.review_status}
+                {profile?.is_demo ? " (demo)" : ""}
+              </span>
+              {profile && (
+                <form action="/api/admin/discover" method="POST" className="ml-auto">
+                  <input type="hidden" name="token" value={token} />
+                  <input type="hidden" name="clinic_id" value={clinic.id} />
+                  <input
+                    type="hidden"
+                    name="action"
+                    value={profile.review_status === "approved" ? "unpublish" : "approve"}
+                  />
+                  <button className="rounded bg-zinc-900 px-3 py-1 text-xs font-medium text-white">
+                    {profile.review_status === "approved" ? "Unpublish" : "Approve"}
+                  </button>
+                </form>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

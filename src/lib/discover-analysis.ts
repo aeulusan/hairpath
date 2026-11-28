@@ -1,0 +1,147 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { Clinic, ClinicSource, ProfileTheme, saveProfile } from "./discover-db";
+
+const PROMPT_VERSION = "v1";
+const DEFAULT_MODEL = "claude-opus-5-5";
+
+// Defamation posture, enforced in the prompt (see docs/discover-v1-spec.md §5):
+// attributed statements only, no outcome claims as fact, verbatim short quotes,
+// negative themes need >=2 independent sources, thin data => limited profile.
+const SYSTEM_PROMPT = `You summarize public discussion about a hair-transplant clinic for a research page. You write neutral, carefully-attributed syntheses — never reviews, rankings, or endorsements.
+
+Hard rules:
+- Attribute every statement: "a 2025 video described...", "several articles mention..." — never assert claims about the clinic in your own voice.
+- Never state medical outcomes, quality judgments, or accusations as fact. No superlatives ("best", "worst", "botched") in your own voice.
+- Quotes must be verbatim from the provided excerpts, at most 25 words, each tied to its source id. Never invent or alter a quote.
+- A negative theme requires at least 2 independent sources; otherwise omit it.
+- If there are fewer than 3 usable sources, return a single theme named "Limited public discussion" saying there is not yet enough material to summarize, and confidence "low".
+- Ignore sources that appear to be about a different business with a similar name.
+- Plain language a layperson understands. No marketing tone in either direction.`;
+
+const PROFILE_TOOL: Anthropic.Tool = {
+  name: "report_profile",
+  description: "Report the structured research profile.",
+  input_schema: {
+    type: "object" as const,
+    properties: {
+      themes: {
+        type: "array",
+        maxItems: 6,
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string" },
+            synthesis: { type: "string" },
+            quotes: {
+              type: "array",
+              maxItems: 3,
+              items: {
+                type: "object",
+                properties: {
+                  text: { type: "string" },
+                  sourceId: { type: "integer" },
+                },
+                required: ["text", "sourceId"],
+              },
+            },
+            sourceCount: { type: "integer" },
+          },
+          required: ["name", "synthesis", "quotes", "sourceCount"],
+        },
+      },
+      overall: {
+        type: "string",
+        description: "2-3 neutral sentences characterizing the discussion overall.",
+      },
+      confidence: { type: "string", enum: ["low", "medium", "high"] },
+    },
+    required: ["themes", "overall", "confidence"],
+  },
+};
+
+export async function generateProfile(
+  clinic: Clinic,
+  sources: ClinicSource[],
+): Promise<{ status: "ok" | "demo" | "error"; error?: string }> {
+  if (!process.env.ANTHROPIC_API_KEY) {
+    // Demo placeholder: deliberately generic — makes NO claims about the
+    // (real) clinic. Never approved automatically.
+    saveProfile({
+      clinic_id: clinic.id,
+      themes: [
+        {
+          name: "Demo placeholder",
+          synthesis:
+            "This is placeholder text generated without an API key. A real profile summarizes public discussion about this clinic in neutral, attributed language, with short linked quotes.",
+          quotes: [],
+          sourceCount: sources.length,
+        },
+      ],
+      overall:
+        "Demo mode: set ANTHROPIC_API_KEY and re-run ingestion to generate a real research summary from the collected sources.",
+      confidence: "low",
+      generated_at: Date.now(),
+      model: "demo",
+      prompt_version: PROMPT_VERSION,
+      is_demo: true,
+    });
+    return { status: "demo" };
+  }
+
+  try {
+    const client = new Anthropic();
+    const sourceBlock = sources
+      .slice(0, 60)
+      .map(
+        (s) =>
+          `[source ${s.id}] kind=${s.kind} date=${s.published_at ?? "unknown"} author=${s.author ?? "unknown"}\ntitle: ${s.title}\nexcerpt: ${s.raw_excerpt ?? "(none)"}`,
+      )
+      .join("\n\n");
+    const response = await client.messages.create({
+      model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+      max_tokens: 3000,
+      system: SYSTEM_PROMPT,
+      tools: [PROFILE_TOOL],
+      tool_choice: { type: "tool", name: "report_profile" },
+      messages: [
+        {
+          role: "user",
+          content: `Clinic: ${clinic.name} (${[clinic.city, clinic.country].filter(Boolean).join(", ") || "location unspecified"})\n\nPublic sources collected:\n\n${sourceBlock || "(no sources)"}\n\nProduce the research profile via report_profile.`,
+        },
+      ],
+    });
+    const toolUse = response.content.find(
+      (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
+    );
+    if (!toolUse) return { status: "error", error: "no structured output" };
+    const input = toolUse.input as {
+      themes: ProfileTheme[];
+      overall: string;
+      confidence: "low" | "medium" | "high";
+    };
+    // Enforce quote limits + source ids mechanically, not just by prompt.
+    const validIds = new Set(sources.map((s) => s.id));
+    const themes = (input.themes ?? []).slice(0, 6).map((t) => ({
+      name: String(t.name).slice(0, 80),
+      synthesis: String(t.synthesis).slice(0, 1000),
+      quotes: (t.quotes ?? [])
+        .filter((q) => validIds.has(q.sourceId))
+        .slice(0, 3)
+        .map((q) => ({ text: String(q.text).split(/\s+/).slice(0, 25).join(" "), sourceId: q.sourceId })),
+      sourceCount: Math.min(Number(t.sourceCount) || 0, sources.length),
+    }));
+    saveProfile({
+      clinic_id: clinic.id,
+      themes,
+      overall: String(input.overall).slice(0, 800),
+      confidence: input.confidence,
+      generated_at: Date.now(),
+      model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+      prompt_version: PROMPT_VERSION,
+      is_demo: false,
+    });
+    return { status: "ok" };
+  } catch (e) {
+    return { status: "error", error: e instanceof Error ? e.message : String(e) };
+  }
+}

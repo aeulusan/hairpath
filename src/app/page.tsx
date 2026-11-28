@@ -57,12 +57,20 @@ export default function Home() {
       <header className="fixed inset-x-0 top-0 z-40 border-b border-white/40 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <span className="text-lg font-semibold tracking-tight">{BRAND.name}</span>
-          <Link
-            href="/assessment"
-            className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:scale-[1.03] hover:bg-emerald-700 active:scale-95"
-          >
-            Start free assessment
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/clinics"
+              className="text-sm font-medium text-zinc-600 transition hover:text-zinc-900"
+            >
+              Clinic research
+            </Link>
+            <Link
+              href="/assessment"
+              className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:scale-[1.03] hover:bg-emerald-700 active:scale-95"
+            >
+              Start free assessment
+            </Link>
+          </div>
         </div>
       </header>
 

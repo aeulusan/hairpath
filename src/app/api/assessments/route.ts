@@ -1,5 +1,6 @@
 import { AnalysisPhoto, analyzePhotos } from "@/lib/analysis";
 import { insertAssessment, updateAiResult } from "@/lib/db";
+import { admitAssessment, clientIp, RATE_MESSAGES } from "@/lib/rate-limit";
 import { storage } from "@/lib/storage";
 import { contactSchema, intakeSchema, PHOTO_ANGLES, StoredPhoto } from "@/lib/types";
 import { nanoid } from "nanoid";
@@ -58,6 +59,13 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+  }
+
+  // Valid submission — now gate: every accepted one triggers a paid vision
+  // call, so per-IP and global daily ceilings apply before any work happens.
+  const decision = await admitAssessment(clientIp(req));
+  if (!decision.allowed) {
+    return NextResponse.json({ error: RATE_MESSAGES[decision.reason] }, { status: 429 });
   }
 
   const id = nanoid();

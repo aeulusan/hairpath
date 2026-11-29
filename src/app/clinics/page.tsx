@@ -1,5 +1,6 @@
 import { BRAND } from "@/config/brand";
-import { getProfile, listClinics, mentionCounts, seedClinics } from "@/lib/discover-db";
+import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
+import { CareModel, getProfile, listClinics, mentionCounts, seedClinics } from "@/lib/discover-db";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -10,17 +11,43 @@ export const metadata = {
     "Neutral research summaries of public discussion about hair transplant clinics — sources linked, methodology disclosed.",
 };
 
-export default function ClinicsIndexPage() {
+export default async function ClinicsIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ country?: string; technique?: string; care?: string }>;
+}) {
+  const filters = await searchParams;
   seedClinics();
   const clinics = listClinics();
   const counts = mentionCounts();
 
+  const countries = [...new Set(clinics.map((c) => c.country).filter((c): c is string => !!c))].sort();
+  const techniques = [...new Set(clinics.flatMap((c) => c.techniques))].sort();
+  const careModels = [...new Set(clinics.map((c) => c.care_model).filter((m) => m !== "unstated"))];
+
   const ranked = clinics
+    .filter(
+      (c) =>
+        (!filters.country || c.country === filters.country) &&
+        (!filters.technique || c.techniques.includes(filters.technique)) &&
+        (!filters.care || c.care_model === filters.care),
+    )
     .map((c) => {
       const m = counts.get(c.id) ?? { recent: 0, prior: 0, total: 0 };
       return { clinic: c, ...m, published: getProfile(c.id)?.review_status === "approved" };
     })
     .sort((a, b) => b.recent - a.recent || b.total - a.total);
+
+  // Chip href: toggles its own param, keeps the others.
+  const chipHref = (key: "country" | "technique" | "care", value: string) => {
+    const next = new URLSearchParams();
+    for (const k of ["country", "technique", "care"] as const) {
+      const v = k === key ? (filters[k] === value ? undefined : value) : filters[k];
+      if (v) next.set(k, v);
+    }
+    const qs = next.toString();
+    return qs ? `/clinics?${qs}` : "/clinics";
+  };
 
   return (
     <div className="min-h-screen">
@@ -46,6 +73,31 @@ export default function ClinicsIndexPage() {
           </Link>
           .
         </p>
+
+        {(countries.length > 1 || techniques.length > 0 || careModels.length > 0) && (
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            {countries.map((c) => (
+              <FilterChip key={c} href={chipHref("country", c)} active={filters.country === c}>
+                {c}
+              </FilterChip>
+            ))}
+            {techniques.map((t) => (
+              <FilterChip key={t} href={chipHref("technique", t)} active={filters.technique === t}>
+                {t}
+              </FilterChip>
+            ))}
+            {careModels.map((m) => (
+              <FilterChip key={m} href={chipHref("care", m)} active={filters.care === m}>
+                {CARE_MODEL_LABELS[m as CareModel]}
+              </FilterChip>
+            ))}
+            {(filters.country || filters.technique || filters.care) && (
+              <Link href="/clinics" className="text-xs text-zinc-500 underline">
+                clear filters
+              </Link>
+            )}
+          </div>
+        )}
 
         <h2 className="mt-10 text-sm font-semibold tracking-wide text-zinc-400 uppercase">
           Most discussed recently
@@ -90,11 +142,44 @@ export default function ClinicsIndexPage() {
           ))}
         </div>
 
+        {ranked.length === 0 && (
+          <p className="mt-6 text-sm text-zinc-500">
+            No clinics match these filters.{" "}
+            <Link href="/clinics" className="text-emerald-700 underline">
+              Clear filters
+            </Link>
+          </p>
+        )}
+
         <p className="mt-6 text-xs text-zinc-500">
           Mention counts reflect public sources collected by our pipeline, not overall popularity.
-          Summaries are educational research, not reviews or medical advice.
+          Care model and techniques are as stated by each clinic, not verified by us. Summaries are
+          educational research, not reviews or medical advice.
         </p>
       </main>
     </div>
+  );
+}
+
+function FilterChip({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+        active
+          ? "border-zinc-900 bg-zinc-900 text-white"
+          : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }

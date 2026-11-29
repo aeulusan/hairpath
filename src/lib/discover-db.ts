@@ -8,6 +8,15 @@ export type VerificationStatus = "none" | "in_progress" | "verified_partner";
 export type SourceKind = "youtube" | "news" | "reddit" | "forum" | "article" | "manual";
 export type ReviewStatus = "draft" | "approved";
 
+// Who performs the surgery, as stated by the clinic itself (never our
+// judgment): displayed with an "as stated by the clinic" qualifier, with
+// care_model_source recording where/when the claim was read.
+export type CareModel =
+  | "surgeon_performed"
+  | "surgeon_led_team"
+  | "technician_performed"
+  | "unstated";
+
 export interface Clinic {
   id: number;
   slug: string;
@@ -18,6 +27,11 @@ export interface Clinic {
   partner: boolean;
   founder_affiliated: boolean;
   website: string | null;
+  founded_year: number | null;
+  techniques: string[]; // e.g. ["FUE", "DHI"] — factual, from the clinic's site
+  languages: string[];
+  care_model: CareModel;
+  care_model_source: string | null; // e.g. "clinic website, Nov 2026"
 }
 
 export interface ClinicSource {
@@ -66,7 +80,12 @@ function db() {
         verification_status TEXT NOT NULL DEFAULT 'none',
         partner INTEGER NOT NULL DEFAULT 0,
         founder_affiliated INTEGER NOT NULL DEFAULT 0,
-        website TEXT
+        website TEXT,
+        founded_year INTEGER,
+        techniques TEXT,
+        languages TEXT,
+        care_model TEXT NOT NULL DEFAULT 'unstated',
+        care_model_source TEXT
       );
       CREATE TABLE IF NOT EXISTS clinic_sources (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -100,6 +119,19 @@ function db() {
         is_demo INTEGER NOT NULL DEFAULT 0
       );
     `);
+    // Columns added after the table first shipped (CREATE IF NOT EXISTS
+    // doesn't alter existing tables).
+    const cols = new Set(
+      (d.prepare(`PRAGMA table_info(clinics)`).all() as { name: string }[]).map((r) => r.name),
+    );
+    const addColumn = (name: string, ddl: string) => {
+      if (!cols.has(name)) d.exec(`ALTER TABLE clinics ADD COLUMN ${ddl}`);
+    };
+    addColumn("founded_year", "founded_year INTEGER");
+    addColumn("techniques", "techniques TEXT");
+    addColumn("languages", "languages TEXT");
+    addColumn("care_model", "care_model TEXT NOT NULL DEFAULT 'unstated'");
+    addColumn("care_model_source", "care_model_source TEXT");
     ensured = true;
   }
   return d;
@@ -115,6 +147,21 @@ interface RawClinic {
   partner: number;
   founder_affiliated: number;
   website: string | null;
+  founded_year: number | null;
+  techniques: string | null;
+  languages: string | null;
+  care_model: string | null;
+  care_model_source: string | null;
+}
+
+function parseList(json: string | null): string[] {
+  if (!json) return [];
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
 }
 
 function toClinic(r: RawClinic): Clinic {
@@ -123,23 +170,42 @@ function toClinic(r: RawClinic): Clinic {
     verification_status: r.verification_status as VerificationStatus,
     partner: r.partner === 1,
     founder_affiliated: r.founder_affiliated === 1,
+    techniques: parseList(r.techniques),
+    languages: parseList(r.languages),
+    care_model: (r.care_model as CareModel) || "unstated",
   };
 }
 
 export function seedClinics(): void {
   const insert = db().prepare(
-    `INSERT INTO clinics (slug, name, city, country, founder_affiliated)
-     VALUES (@slug, @name, @city, @country, @founderAffiliated)
+    `INSERT INTO clinics (slug, name, city, country, founder_affiliated,
+       founded_year, techniques, languages, care_model, care_model_source)
+     VALUES (@slug, @name, @city, @country, @founderAffiliated,
+       @foundedYear, @techniques, @languages, @careModel, @careModelSource)
      ON CONFLICT(slug) DO UPDATE SET name=@name, city=@city, country=@country,
-       founder_affiliated=@founderAffiliated`,
+       founder_affiliated=@founderAffiliated, founded_year=@foundedYear,
+       techniques=@techniques, languages=@languages, care_model=@careModel,
+       care_model_source=@careModelSource`,
   );
   for (const c of seedData.clinics) {
+    const extra = c as Partial<{
+      foundedYear: number;
+      techniques: string[];
+      languages: string[];
+      careModel: CareModel;
+      careModelSource: string;
+    }>;
     insert.run({
       slug: c.slug,
       name: c.name,
       city: c.city ?? null,
       country: c.country ?? null,
       founderAffiliated: "founderAffiliated" in c && c.founderAffiliated ? 1 : 0,
+      foundedYear: extra.foundedYear ?? null,
+      techniques: extra.techniques?.length ? JSON.stringify(extra.techniques) : null,
+      languages: extra.languages?.length ? JSON.stringify(extra.languages) : null,
+      careModel: extra.careModel ?? "unstated",
+      careModelSource: extra.careModelSource ?? null,
     });
   }
 }

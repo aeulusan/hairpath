@@ -1,4 +1,5 @@
 import { BRAND } from "@/config/brand";
+import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
 import {
   getClinicBySlug,
   getProfile,
@@ -71,6 +72,24 @@ export default async function ClinicPage({
         <p className="mt-1 text-zinc-500">
           {[clinic.city, clinic.country].filter(Boolean).join(", ")}
         </p>
+        {(clinic.founded_year ||
+          clinic.techniques.length > 0 ||
+          clinic.languages.length > 0 ||
+          clinic.care_model !== "unstated") && (
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-600">
+            {clinic.founded_year && <span>Founded {clinic.founded_year}</span>}
+            {clinic.techniques.length > 0 && <span>{clinic.techniques.join(" · ")}</span>}
+            {clinic.languages.length > 0 && <span>Languages: {clinic.languages.join(", ")}</span>}
+            {clinic.care_model !== "unstated" && (
+              <span>
+                Care model: {CARE_MODEL_LABELS[clinic.care_model]}{" "}
+                <span className="text-zinc-400">
+                  (as stated by the clinic{clinic.care_model_source ? ` — ${clinic.care_model_source}` : ""})
+                </span>
+              </span>
+            )}
+          </div>
+        )}
         {clinic.partner && (
           <p className="mt-2 text-xs text-zinc-500">
             Disclosure: {BRAND.name} receives compensation from this clinic for introductions.

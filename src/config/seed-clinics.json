@@ -1,5 +1,5 @@
 {
-  "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess.",
+  "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess. Optional facts per clinic — fill only from the clinic's own public statements, never inference: foundedYear (int), techniques ([\"FUE\",\"DHI\"]), languages ([\"English\",\"Turkish\"]), careModel (surgeon_performed | surgeon_led_team | technician_performed; omit = unstated) and careModelSource (e.g. \"clinic website, Nov 2026\" — required whenever careModel is set).",
   "clinics": [
     { "slug": "ulusan-clinic", "name": "Dr Ulusan Clinic | medicalhair", "city": null, "country": "Turkey", "founderAffiliated": true, "aliases": ["Sibel Ulusan", "Ulusan"], "blockAuthors": ["Medicina e implante", "Medical Hair España"] },
     { "slug": "smile-hair-clinic", "name": "Smile Hair Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Smile Hair"] },

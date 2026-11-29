@@ -91,6 +91,7 @@ export async function POST(req: Request) {
   const outcome = await analyzePhotos({
     photos: analysisPhotos,
     intake: intakeParsed.data,
+    traceRefId: id,
   });
 
   if (outcome.status === "error") {

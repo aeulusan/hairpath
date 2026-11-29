@@ -40,7 +40,13 @@ export default async function AdminPage({
   return (
     <Shell>
       <p className="mb-6 text-sm text-zinc-500">
-        {rows.length} lead{rows.length === 1 ? "" : "s"}
+        {rows.length} lead{rows.length === 1 ? "" : "s"} ·{" "}
+        <a
+          href={`/admin/traces?token=${encodeURIComponent(token)}`}
+          className="text-emerald-700 underline"
+        >
+          AI traces
+        </a>
       </p>
       <div className="space-y-4">
         {rows.map((row) => (

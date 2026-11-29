@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { recordAiTrace } from "./ai-trace";
 import { Clinic, ClinicSource, ProfileTheme, saveProfile } from "./discover-db";
 
 const PROMPT_VERSION = "v1";
@@ -95,6 +96,8 @@ export async function generateProfile(
     return { status: "demo" };
   }
 
+  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+  const startedAt = Date.now();
   try {
     const client = new Anthropic();
     const sourceBlock = sources
@@ -105,7 +108,7 @@ export async function generateProfile(
       )
       .join("\n\n");
     const response = await client.messages.create({
-      model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+      model,
       max_tokens: 3000,
       system: SYSTEM_PROMPT,
       tools: [PROFILE_TOOL],
@@ -120,6 +123,26 @@ export async function generateProfile(
     const toolUse = response.content.find(
       (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
     );
+    recordAiTrace({
+      caller: "discover_profile",
+      refId: clinic.slug,
+      model,
+      promptVersion: PROMPT_VERSION,
+      requestSummary: {
+        clinic: clinic.name,
+        sourcesProvided: Math.min(sources.length, 60),
+        sourcesTotal: sources.length,
+      },
+      responseRaw: response.content,
+      stopReason: response.stop_reason,
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+      cacheReadTokens: response.usage.cache_read_input_tokens,
+      cacheCreationTokens: response.usage.cache_creation_input_tokens,
+      durationMs: Date.now() - startedAt,
+      status: toolUse ? "ok" : "error",
+      error: toolUse ? null : "no structured output",
+    });
     if (!toolUse) return { status: "error", error: "no structured output" };
     const input = toolUse.input as {
       themes: ProfileTheme[];
@@ -149,6 +172,23 @@ export async function generateProfile(
     });
     return { status: "ok" };
   } catch (e) {
-    return { status: "error", error: e instanceof Error ? e.message : String(e) };
+    const message = e instanceof Error ? e.message : String(e);
+    recordAiTrace({
+      caller: "discover_profile",
+      refId: clinic.slug,
+      model,
+      promptVersion: PROMPT_VERSION,
+      requestSummary: { clinic: clinic.name, sourcesTotal: sources.length },
+      responseRaw: null,
+      stopReason: null,
+      inputTokens: null,
+      outputTokens: null,
+      cacheReadTokens: null,
+      cacheCreationTokens: null,
+      durationMs: Date.now() - startedAt,
+      status: "error",
+      error: message,
+    });
+    return { status: "error", error: message };
   }
 }

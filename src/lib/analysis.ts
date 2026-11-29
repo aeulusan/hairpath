@@ -1,7 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { recordAiTrace } from "./ai-trace";
 import { AiResult, aiResultSchema, Intake } from "./types";
 
 const DEFAULT_MODEL = "claude-opus-5-5";
+const PROMPT_VERSION = "v1";
 
 const ASSESSMENT_TOOL: Anthropic.Tool = {
   name: "report_assessment",
@@ -127,10 +129,24 @@ const MOCK_RESULT: AiResult = {
 export async function analyzePhotos(params: {
   photos: AnalysisPhoto[];
   intake: Intake;
+  /** Assessment id, so the trace links back to the lead. */
+  traceRefId?: string;
 }): Promise<AnalysisOutcome> {
   if (!process.env.ANTHROPIC_API_KEY) {
     return { status: "mock", result: MOCK_RESULT };
   }
+
+  const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+  // Photo bytes stay out of the trace; the originals live with the lead.
+  const requestSummary = {
+    intake: params.intake,
+    photos: params.photos.map((p) => ({
+      angle: p.angle,
+      mediaType: p.mediaType,
+      base64Chars: p.base64.length,
+    })),
+  };
+  const startedAt = Date.now();
 
   try {
     const client = new Anthropic();
@@ -153,7 +169,7 @@ export async function analyzePhotos(params: {
     }
 
     const response = await client.messages.create({
-      model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+      model,
       max_tokens: 2048,
       system: SYSTEM_PROMPT,
       tools: [ASSESSMENT_TOOL],
@@ -164,21 +180,52 @@ export async function analyzePhotos(params: {
     const toolUse = response.content.find(
       (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
     );
-    if (!toolUse) {
-      return { status: "error", error: "Model returned no structured result" };
-    }
-    const parsed = aiResultSchema.safeParse(toolUse.input);
-    if (!parsed.success) {
-      return {
-        status: "error",
-        error: `Result failed validation: ${parsed.error.message}`,
-      };
+    const parsed = toolUse ? aiResultSchema.safeParse(toolUse.input) : null;
+    const validationError = !toolUse
+      ? "Model returned no structured result"
+      : parsed && !parsed.success
+        ? `Result failed validation: ${parsed.error.message}`
+        : null;
+
+    recordAiTrace({
+      caller: "assessment",
+      refId: params.traceRefId ?? null,
+      model,
+      promptVersion: PROMPT_VERSION,
+      requestSummary,
+      responseRaw: response.content,
+      stopReason: response.stop_reason,
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+      cacheReadTokens: response.usage.cache_read_input_tokens,
+      cacheCreationTokens: response.usage.cache_creation_input_tokens,
+      durationMs: Date.now() - startedAt,
+      status: validationError ? "error" : "ok",
+      error: validationError,
+    });
+
+    if (validationError || !parsed?.success) {
+      return { status: "error", error: validationError ?? "invalid result" };
     }
     return { status: "ok", result: parsed.data };
   } catch (err) {
-    return {
+    const message = err instanceof Error ? err.message : String(err);
+    recordAiTrace({
+      caller: "assessment",
+      refId: params.traceRefId ?? null,
+      model,
+      promptVersion: PROMPT_VERSION,
+      requestSummary,
+      responseRaw: null,
+      stopReason: null,
+      inputTokens: null,
+      outputTokens: null,
+      cacheReadTokens: null,
+      cacheCreationTokens: null,
+      durationMs: Date.now() - startedAt,
       status: "error",
-      error: err instanceof Error ? err.message : String(err),
-    };
+      error: message,
+    });
+    return { status: "error", error: message };
   }
 }

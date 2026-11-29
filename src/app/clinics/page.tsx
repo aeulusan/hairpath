@@ -102,13 +102,22 @@ export default async function ClinicsIndexPage({
               </FilterRow>
             )}
             {careModels.length > 0 && (
-              <FilterRow label="Care model" note="as stated by each clinic">
-                {careModels.map((m) => (
-                  <FilterChip key={m} href={chipHref("care", m)} active={filters.care === m}>
-                    {CARE_MODEL_LABELS[m as CareModel]}
-                  </FilterChip>
-                ))}
-              </FilterRow>
+              <>
+                <FilterRow label="Care model" note="as stated by each clinic">
+                  {careModels.map((m) => (
+                    <FilterChip key={m} href={chipHref("care", m)} active={filters.care === m}>
+                      {CARE_MODEL_LABELS[m as CareModel]}
+                    </FilterChip>
+                  ))}
+                </FilterRow>
+                <p className="pl-24 text-xs text-zinc-500">
+                  Care model = who the clinic says performs the surgery (doctor vs. technicians)
+                  — the most discussed question in patient communities.{" "}
+                  <Link href="/clinics/who-performs-your-surgery" className="text-emerald-700 underline">
+                    What these labels mean and what to ask
+                  </Link>
+                </p>
+              </>
             )}
             {(filters.country || filters.technique || filters.care) && (
               <Link href="/clinics" className="inline-block text-xs text-zinc-500 underline">

@@ -22,7 +22,7 @@ Without `ANTHROPIC_API_KEY` the funnel works end-to-end with a clearly-labeled m
 | Piece | MVP choice | Production path |
 |---|---|---|
 | App | Next.js 15, App Router, Tailwind 4 | same, deployed on Vercel/Render |
-| AI analysis | Claude vision (`claude-opus-5-5`), forced tool call → zod-validated JSON (`src/lib/analysis.ts`) | add doctor-labeled eval set; calibrate prompt against it before launch |
+| AI analysis | Claude vision (`claude-opus-5-5`), strict tool use (`tool_choice: auto` — forced tool choice is removed on current models) → zod-validated JSON (`src/lib/analysis.ts`) | add doctor-labeled eval set; calibrate prompt against it before launch |
 | DB | SQLite via better-sqlite3 (`data/app.db`, `src/lib/db.ts`) | Postgres (Supabase/Neon) — port the DAO functions only |
 | Photo storage | local disk `data/uploads/` (gitignored, never `public/`) (`src/lib/storage.ts`) | S3 us-east-1 / Supabase Storage with signed URLs; same interface |
 | Photo quality | client canvas checks: brightness + Laplacian blur (`src/lib/photo-quality.ts`) | add MediaPipe FaceLandmarker: face presence + head pose per angle |

@@ -6,8 +6,12 @@ const DEFAULT_MODEL = "claude-opus-5-5";
 const ASSESSMENT_TOOL: Anthropic.Tool = {
   name: "report_assessment",
   description: "Report the structured, educational hair-loss assessment.",
+  // strict + additionalProperties:false guarantee schema-valid arguments now
+  // that forced tool_choice is gone (removed from the API on current models).
+  strict: true,
   input_schema: {
     type: "object" as const,
+    additionalProperties: false,
     properties: {
       norwood: {
         type: "string",
@@ -28,6 +32,7 @@ const ASSESSMENT_TOOL: Anthropic.Tool = {
       },
       graftRange: {
         type: ["object", "null"],
+        additionalProperties: false,
         properties: {
           min: { type: "integer" },
           max: { type: "integer" },
@@ -39,14 +44,12 @@ const ASSESSMENT_TOOL: Anthropic.Tool = {
       observations: {
         type: "array",
         items: { type: "string" },
-        maxItems: 8,
         description:
-          "Plain-language observations: pattern, density, donor quality, hairline shape.",
+          "Plain-language observations (at most 8): pattern, density, donor quality, hairline shape.",
       },
       redFlags: {
         type: "array",
         items: { type: "string" },
-        maxItems: 6,
         description:
           "Concerns to raise with a doctor: signs of diffuse/unpatterned loss, scalp conditions, scarring, unrealistic expectations given donor supply. Empty if none.",
       },
@@ -78,7 +81,8 @@ Rules:
 - If the photos do not appear to show a human scalp/head, use "insufficient_photos".
 - Graft ranges should be a realistic single-session range, not a lifetime total.
 - Write observations in plain, respectful language a layperson can understand.
-- Never invent findings you cannot see in the photos.`;
+- Never invent findings you cannot see in the photos.
+- Always report your assessment by calling the report_assessment tool; never answer in plain text.`;
 
 export interface AnalysisPhoto {
   angle: string;
@@ -153,7 +157,7 @@ export async function analyzePhotos(params: {
       max_tokens: 2048,
       system: SYSTEM_PROMPT,
       tools: [ASSESSMENT_TOOL],
-      tool_choice: { type: "tool", name: "report_assessment" },
+      tool_choice: { type: "auto" },
       messages: [{ role: "user", content }],
     });
 

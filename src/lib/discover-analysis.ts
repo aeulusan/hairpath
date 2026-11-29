@@ -16,27 +16,34 @@ Hard rules:
 - A negative theme requires at least 2 independent sources; otherwise omit it.
 - If there are fewer than 3 usable sources, return a single theme named "Limited public discussion" saying there is not yet enough material to summarize, and confidence "low".
 - Ignore sources that appear to be about a different business with a similar name.
-- Plain language a layperson understands. No marketing tone in either direction.`;
+- Plain language a layperson understands. No marketing tone in either direction.
+- Always report the profile by calling the report_profile tool; never answer in plain text.`;
 
 const PROFILE_TOOL: Anthropic.Tool = {
   name: "report_profile",
   description: "Report the structured research profile.",
+  // strict + additionalProperties:false guarantee schema-valid arguments now
+  // that forced tool_choice is gone (removed from the API on current models).
+  strict: true,
   input_schema: {
     type: "object" as const,
+    additionalProperties: false,
     properties: {
       themes: {
         type: "array",
-        maxItems: 6,
+        description: "At most 6 themes.",
         items: {
           type: "object",
+          additionalProperties: false,
           properties: {
             name: { type: "string" },
             synthesis: { type: "string" },
             quotes: {
               type: "array",
-              maxItems: 3,
+              description: "At most 3 quotes.",
               items: {
                 type: "object",
+                additionalProperties: false,
                 properties: {
                   text: { type: "string" },
                   sourceId: { type: "integer" },
@@ -102,7 +109,7 @@ export async function generateProfile(
       max_tokens: 3000,
       system: SYSTEM_PROMPT,
       tools: [PROFILE_TOOL],
-      tool_choice: { type: "tool", name: "report_profile" },
+      tool_choice: { type: "auto" },
       messages: [
         {
           role: "user",

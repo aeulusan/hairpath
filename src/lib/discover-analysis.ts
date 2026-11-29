@@ -107,9 +107,12 @@ export async function generateProfile(
           `[source ${s.id}] kind=${s.kind} date=${s.published_at ?? "unknown"} author=${s.author ?? "unknown"}\ntitle: ${s.title}\nexcerpt: ${s.raw_excerpt ?? "(none)"}`,
       )
       .join("\n\n");
+    // High cap on purpose: adaptive thinking counts against max_tokens, and a
+    // truncated response arrives as an empty tool input. Billing follows actual
+    // usage, not the cap.
     const response = await client.messages.create({
       model,
-      max_tokens: 3000,
+      max_tokens: 16000,
       system: SYSTEM_PROMPT,
       tools: [PROFILE_TOOL],
       tool_choice: { type: "auto" },
@@ -123,6 +126,17 @@ export async function generateProfile(
     const toolUse = response.content.find(
       (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
     );
+    const input = toolUse?.input as
+      | { themes?: ProfileTheme[]; overall?: string; confidence?: "low" | "medium" | "high" }
+      | undefined;
+    const resultError =
+      response.stop_reason === "max_tokens"
+        ? "output truncated at max_tokens"
+        : !toolUse
+          ? "no structured output"
+          : !input?.confidence || !Array.isArray(input.themes)
+            ? "tool input missing required fields"
+            : null;
     recordAiTrace({
       caller: "discover_profile",
       refId: clinic.slug,
@@ -140,15 +154,12 @@ export async function generateProfile(
       cacheReadTokens: response.usage.cache_read_input_tokens,
       cacheCreationTokens: response.usage.cache_creation_input_tokens,
       durationMs: Date.now() - startedAt,
-      status: toolUse ? "ok" : "error",
-      error: toolUse ? null : "no structured output",
+      status: resultError ? "error" : "ok",
+      error: resultError,
     });
-    if (!toolUse) return { status: "error", error: "no structured output" };
-    const input = toolUse.input as {
-      themes: ProfileTheme[];
-      overall: string;
-      confidence: "low" | "medium" | "high";
-    };
+    if (resultError || !input?.confidence) {
+      return { status: "error", error: resultError ?? "no input" };
+    }
     // Enforce quote limits + source ids mechanically, not just by prompt.
     const validIds = new Set(sources.map((s) => s.id));
     const themes = (input.themes ?? []).slice(0, 6).map((t) => ({

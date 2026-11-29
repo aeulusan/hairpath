@@ -170,7 +170,7 @@ export async function analyzePhotos(params: {
 
     const response = await client.messages.create({
       model,
-      max_tokens: 2048,
+      max_tokens: 8000,
       system: SYSTEM_PROMPT,
       tools: [ASSESSMENT_TOOL],
       tool_choice: { type: "auto" },
@@ -181,11 +181,14 @@ export async function analyzePhotos(params: {
       (block): block is Anthropic.ToolUseBlock => block.type === "tool_use",
     );
     const parsed = toolUse ? aiResultSchema.safeParse(toolUse.input) : null;
-    const validationError = !toolUse
-      ? "Model returned no structured result"
-      : parsed && !parsed.success
-        ? `Result failed validation: ${parsed.error.message}`
-        : null;
+    const validationError =
+      response.stop_reason === "max_tokens"
+        ? "Output truncated at max_tokens"
+        : !toolUse
+          ? "Model returned no structured result"
+          : parsed && !parsed.success
+            ? `Result failed validation: ${parsed.error.message}`
+            : null;
 
     recordAiTrace({
       caller: "assessment",

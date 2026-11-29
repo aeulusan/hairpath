@@ -178,17 +178,18 @@ function toClinic(r: RawClinic): Clinic {
 
 export function seedClinics(): void {
   const insert = db().prepare(
-    `INSERT INTO clinics (slug, name, city, country, founder_affiliated,
+    `INSERT INTO clinics (slug, name, city, country, founder_affiliated, website,
        founded_year, techniques, languages, care_model, care_model_source)
-     VALUES (@slug, @name, @city, @country, @founderAffiliated,
+     VALUES (@slug, @name, @city, @country, @founderAffiliated, @website,
        @foundedYear, @techniques, @languages, @careModel, @careModelSource)
      ON CONFLICT(slug) DO UPDATE SET name=@name, city=@city, country=@country,
-       founder_affiliated=@founderAffiliated, founded_year=@foundedYear,
+       founder_affiliated=@founderAffiliated, website=@website, founded_year=@foundedYear,
        techniques=@techniques, languages=@languages, care_model=@careModel,
        care_model_source=@careModelSource`,
   );
   for (const c of seedData.clinics) {
     const extra = c as Partial<{
+      website: string;
       foundedYear: number;
       techniques: string[];
       languages: string[];
@@ -201,6 +202,7 @@ export function seedClinics(): void {
       city: c.city ?? null,
       country: c.country ?? null,
       founderAffiliated: "founderAffiliated" in c && c.founderAffiliated ? 1 : 0,
+      website: extra.website ?? null,
       foundedYear: extra.foundedYear ?? null,
       techniques: extra.techniques?.length ? JSON.stringify(extra.techniques) : null,
       languages: extra.languages?.length ? JSON.stringify(extra.languages) : null,

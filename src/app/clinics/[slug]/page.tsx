@@ -71,6 +71,19 @@ export default async function ClinicPage({
         </div>
         <p className="mt-1 text-zinc-500">
           {[clinic.city, clinic.country].filter(Boolean).join(", ")}
+          {clinic.website && (
+            <>
+              {" · "}
+              <a
+                href={clinic.website}
+                target="_blank"
+                rel="nofollow noopener"
+                className="text-emerald-700 underline"
+              >
+                {new URL(clinic.website).hostname.replace(/^www\./, "")}
+              </a>
+            </>
+          )}
         </p>
         {(clinic.founded_year ||
           clinic.techniques.length > 0 ||

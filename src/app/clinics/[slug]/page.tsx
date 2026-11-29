@@ -1,3 +1,11 @@
+import {
+  CaseLinkRows,
+  CaseStatCards,
+  MentionsChart,
+  type StatItem,
+  ThemeCards,
+} from "@/components/clinic/ClinicPageSections";
+import BorderBeam from "@/components/ui/BorderBeam";
 import { BRAND } from "@/config/brand";
 import { clinicCaseSummary, listClinicCases } from "@/lib/case-facts";
 import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
@@ -94,34 +102,53 @@ export default async function ClinicPage({
           clinic.techniques.length > 0 ||
           clinic.languages.length > 0 ||
           clinic.care_model !== "unstated") && (
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-600">
-            {clinic.founded_year && <span>Founded {clinic.founded_year}</span>}
-            {clinic.techniques.length > 0 && <span>{clinic.techniques.join(" · ")}</span>}
-            {clinic.languages.length > 0 && <span>Languages: {clinic.languages.join(", ")}</span>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {clinic.founded_year && <FactChip>Founded {clinic.founded_year}</FactChip>}
+            {clinic.techniques.map((t) => (
+              <FactChip key={t}>{t}</FactChip>
+            ))}
             {clinic.care_model !== "unstated" && (
-              <span>
-                Care model: {CARE_MODEL_LABELS[clinic.care_model]}{" "}
-                <span className="text-zinc-400">
-                  (as stated by the clinic{clinic.care_model_source ? ` — ${clinic.care_model_source}` : ""})
-                </span>
-              </span>
+              <FactChip title={`As stated by the clinic${clinic.care_model_source ? ` — ${clinic.care_model_source}` : ""}`}>
+                {CARE_MODEL_LABELS[clinic.care_model]}
+                <span className="ml-1 text-zinc-400">*</span>
+              </FactChip>
+            )}
+            {clinic.languages.length > 0 && (
+              <FactChip>
+                {clinic.languages.slice(0, 4).join(", ")}
+                {clinic.languages.length > 4 ? ` +${clinic.languages.length - 4}` : ""}
+              </FactChip>
             )}
           </div>
         )}
+        {clinic.care_model !== "unstated" && (
+          <p className="mt-1.5 text-xs text-zinc-400">
+            * Care model as stated by the clinic
+            {clinic.care_model_source ? ` (${clinic.care_model_source})` : ""} — not verified by
+            us.{" "}
+            <Link href="/clinics/who-performs-your-surgery" className="underline">
+              What this means
+            </Link>
+          </p>
+        )}
         {(clinic.address || Object.keys(clinic.socials).length > 0) && (
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-500">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-500">
             {clinic.address && <span>{clinic.address}</span>}
-            {Object.entries(clinic.socials).map(([network, url]) => (
-              <a
-                key={network}
-                href={url}
-                target="_blank"
-                rel="nofollow noopener"
-                className="text-emerald-700 underline capitalize"
-              >
-                {network === "x" ? "X" : network}
-              </a>
-            ))}
+            {Object.keys(clinic.socials).length > 0 && (
+              <span className="flex flex-wrap gap-2">
+                {Object.entries(clinic.socials).map(([network, url]) => (
+                  <a
+                    key={network}
+                    href={url}
+                    target="_blank"
+                    rel="nofollow noopener"
+                    className="rounded-full border border-zinc-200 px-2.5 py-0.5 text-xs text-zinc-600 capitalize transition hover:border-emerald-400 hover:text-emerald-700"
+                  >
+                    {network === "x" ? "X" : network}
+                  </a>
+                ))}
+              </span>
+            )}
           </div>
         )}
         {clinic.partner && (
@@ -147,42 +174,23 @@ export default async function ClinicPage({
                 </p>
               )}
               <p className="mt-3 text-zinc-700">{profile.overall}</p>
-              <div className="mt-5 space-y-5">
-                {profile.themes.map((theme) => (
-                  <div key={theme.name} className="rounded-2xl border border-zinc-200 p-5">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="font-semibold text-zinc-900">{theme.name}</h3>
-                      <span className="text-xs whitespace-nowrap text-zinc-400">
-                        {theme.sourceCount} source{theme.sourceCount === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-sm text-zinc-700">{theme.synthesis}</p>
-                    {theme.quotes.length > 0 && (
-                      <ul className="mt-3 space-y-2">
-                        {theme.quotes.map((quote, qi) => {
-                          const src = sourceById.get(quote.sourceId);
-                          return (
-                            <li key={qi} className="border-l-2 border-emerald-300 pl-3 text-sm">
-                              <span className="text-zinc-600 italic">“{quote.text}”</span>
-                              {src && (
-                                <a
-                                  href={src.url}
-                                  target="_blank"
-                                  rel="nofollow noopener"
-                                  className="ml-2 text-xs text-emerald-700 underline"
-                                >
-                                  {src.author ?? src.kind}
-                                  {src.published_at ? `, ${src.published_at.slice(0, 10)}` : ""}
-                                </a>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                ))}
-              </div>
+              <ThemeCards
+                themes={profile.themes.map((theme) => ({
+                  name: theme.name,
+                  synthesis: theme.synthesis,
+                  sourceCount: theme.sourceCount,
+                  quotes: theme.quotes.map((quote) => {
+                    const src = sourceById.get(quote.sourceId);
+                    return {
+                      text: quote.text,
+                      href: src?.url ?? null,
+                      label: src
+                        ? `${src.author ?? src.kind}${src.published_at ? `, ${src.published_at.slice(0, 10)}` : ""}`
+                        : "",
+                    };
+                  }),
+                }))}
+              />
               <p className="mt-3 text-xs text-zinc-400">
                 Generated {new Date(profile.generated_at).toISOString().slice(0, 10)} · confidence:{" "}
                 {profile.confidence}
@@ -207,31 +215,33 @@ export default async function ClinicPage({
             <h2 className="text-xl font-semibold text-zinc-900">
               From documented patient cases
             </h2>
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatCard label="Documented cases" value={String(caseSummary.caseCount)} />
-              {caseSummary.graftMin != null && caseSummary.graftMax != null && (
-                <StatCard
-                  label="Reported graft counts"
-                  value={
-                    caseSummary.graftMin === caseSummary.graftMax
-                      ? caseSummary.graftMin.toLocaleString()
-                      : `${caseSummary.graftMin.toLocaleString()}–${caseSummary.graftMax.toLocaleString()}`
-                  }
-                />
-              )}
-              {caseSummary.graftMedian != null && (
-                <StatCard
-                  label="Typical (median)"
-                  value={`~${caseSummary.graftMedian.toLocaleString()}`}
-                />
-              )}
-              {caseSummary.longestFollowupMonths != null && (
-                <StatCard
-                  label="Longest follow-up"
-                  value={`${caseSummary.longestFollowupMonths} months`}
-                />
-              )}
-            </div>
+            <CaseStatCards
+              stats={(
+                [
+                  { label: "Documented cases", value: caseSummary.caseCount },
+                  caseSummary.graftMin != null && caseSummary.graftMax != null
+                    ? {
+                        label: "Reported graft counts",
+                        value: 0,
+                        text:
+                          caseSummary.graftMin === caseSummary.graftMax
+                            ? caseSummary.graftMin.toLocaleString()
+                            : `${caseSummary.graftMin.toLocaleString()}–${caseSummary.graftMax.toLocaleString()}`,
+                      }
+                    : null,
+                  caseSummary.graftMedian != null
+                    ? { label: "Typical (median)", value: caseSummary.graftMedian, prefix: "~" }
+                    : null,
+                  caseSummary.longestFollowupMonths != null
+                    ? {
+                        label: "Longest follow-up",
+                        value: caseSummary.longestFollowupMonths,
+                        suffix: " mo",
+                      }
+                    : null,
+                ] as (StatItem | null)[]
+              ).filter((s): s is StatItem => s !== null)}
+            />
             {caseSummary.techniques.length > 0 && (
               <p className="mt-2 text-sm text-zinc-600">
                 Techniques mentioned in these posts: {caseSummary.techniques.join(", ")}
@@ -255,33 +265,21 @@ export default async function ClinicPage({
               Public forum and Reddit threads where patients documented their own procedure at
               this clinic. Links go to the original posts; we don&apos;t verify the cases.
             </p>
-            <ul className="mt-3 space-y-2">
-              {caseLinks.map((c) => (
-                <li key={c.source_id} className="text-sm">
-                  <span className="mr-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-500">
-                    {c.kind}
-                  </span>
-                  <a
-                    href={c.url}
-                    target="_blank"
-                    rel="nofollow noopener"
-                    className="text-zinc-700 underline hover:text-zinc-900"
-                  >
-                    {c.title}
-                  </a>
-                  <span className="ml-2 text-xs text-zinc-400">
-                    {[
-                      c.grafts != null ? `${c.grafts.toLocaleString()} grafts` : null,
-                      c.followup_months ? `${c.followup_months} mo follow-up` : null,
-                      c.technique,
-                      c.author,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <CaseLinkRows
+              items={caseLinks.map((c) => ({
+                id: c.source_id,
+                title: c.title,
+                url: c.url,
+                kind: c.kind,
+                meta: [
+                  c.grafts != null ? `${c.grafts.toLocaleString()} grafts` : null,
+                  c.followup_months ? `${c.followup_months} mo` : null,
+                  c.technique,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              }))}
+            />
           </section>
         )}
 
@@ -291,7 +289,7 @@ export default async function ClinicPage({
             <h2 className="text-sm font-semibold tracking-wide text-zinc-400 uppercase">
               Public mentions collected per month
             </h2>
-            <Sparkline data={months} />
+            <MentionsChart data={months} />
           </section>
         )}
 
@@ -345,7 +343,8 @@ export default async function ClinicPage({
         </section>
 
         {/* 6. CTA */}
-        <section className="mt-8 rounded-3xl bg-zinc-900 p-6 text-center text-white">
+        <section className="relative mt-8 overflow-hidden rounded-3xl bg-zinc-900 p-6 text-center text-white">
+          <BorderBeam />
           <h2 className="text-xl font-semibold">Not sure you&apos;re even a candidate?</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-zinc-300">
             Before comparing clinics, find out where you stand. Free, 2 minutes, honest — including
@@ -374,41 +373,13 @@ export default async function ClinicPage({
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function FactChip({ children, title }: { children: React.ReactNode; title?: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-200 p-4">
-      <p className="text-lg font-semibold text-zinc-900">{value}</p>
-      <p className="mt-0.5 text-xs text-zinc-500">{label}</p>
-    </div>
-  );
-}
-
-function Sparkline({ data }: { data: { month: string; count: number }[] }) {
-  const w = 560;
-  const h = 80;
-  const max = Math.max(...data.map((d) => d.count), 1);
-  const step = w / Math.max(data.length - 1, 1);
-  const points = data
-    .map((d, i) => `${(i * step).toFixed(1)},${(h - 8 - (d.count / max) * (h - 20)).toFixed(1)}`)
-    .join(" ");
-  return (
-    <div className="mt-3 rounded-2xl border border-zinc-200 p-4">
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
-        <polyline points={points} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="round" />
-        {data.map((d, i) => (
-          <circle
-            key={d.month}
-            cx={(i * step).toFixed(1)}
-            cy={(h - 8 - (d.count / max) * (h - 20)).toFixed(1)}
-            r="3"
-            fill="#10b981"
-          />
-        ))}
-      </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-zinc-400">
-        <span>{data[0]?.month}</span>
-        <span>{data[data.length - 1]?.month}</span>
-      </div>
-    </div>
+    <span
+      title={title}
+      className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700"
+    >
+      {children}
+    </span>
   );
 }

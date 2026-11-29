@@ -13,9 +13,14 @@ export async function GET(req: Request) {
 
   const id = url.searchParams.get("id") ?? "";
   const angle = url.searchParams.get("angle") ?? "";
-  const row = getAssessment(id);
+  const row = await getAssessment(id);
   const photo = row?.photos.find((p) => p.angle === angle);
   if (!row || !photo) return new Response("Not found", { status: 404 });
+
+  // Object storage serves via a short-lived signed URL (no proxying bytes);
+  // local-disk dev streams the file directly.
+  const signedUrl = await storage.getSignedReadUrl?.(photo.path);
+  if (signedUrl) return Response.redirect(signedUrl, 302);
 
   const buffer = await storage.read(photo.path);
   return new Response(new Uint8Array(buffer), {

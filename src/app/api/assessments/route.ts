@@ -66,18 +66,31 @@ export async function POST(req: Request) {
 
   for (const { angle, file } of files) {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const key = `${id}/${angle}.jpg`;
+    // The browser flow always sends JPEG (client-side compression re-encodes),
+    // but honor the real type for clients that bypass it — a mislabeled type
+    // makes the vision API reject the image.
+    const mediaType = (["image/jpeg", "image/png", "image/webp"] as const).find(
+      (t) => t === file.type,
+    );
+    if (!mediaType) {
+      return NextResponse.json(
+        { error: `Unsupported image type for "${angle}" (JPEG, PNG or WebP only)` },
+        { status: 400 },
+      );
+    }
+    const ext = mediaType === "image/jpeg" ? "jpg" : mediaType.slice(6);
+    const key = `${id}/${angle}.${ext}`;
     await storage.save(key, buffer);
-    storedPhotos.push({ angle, path: key, mediaType: "image/jpeg" });
+    storedPhotos.push({ angle, path: key, mediaType });
     analysisPhotos.push({
       angle,
       base64: buffer.toString("base64"),
-      mediaType: "image/jpeg",
+      mediaType,
     });
   }
 
   const contact = contactParsed.data;
-  insertAssessment({
+  await insertAssessment({
     id,
     name: contact.name,
     email: contact.email,
@@ -95,9 +108,9 @@ export async function POST(req: Request) {
   });
 
   if (outcome.status === "error") {
-    updateAiResult(id, "error", null, outcome.error);
+    await updateAiResult(id, "error", null, outcome.error);
   } else {
-    updateAiResult(id, outcome.status, outcome.result, null);
+    await updateAiResult(id, outcome.status, outcome.result, null);
   }
 
   return NextResponse.json({ id });

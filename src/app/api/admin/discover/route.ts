@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (!Number.isInteger(clinicId) || (action !== "approve" && action !== "unpublish")) {
     return new Response("Bad request", { status: 400 });
   }
-  setProfileStatus(clinicId, action === "approve" ? "approved" : "draft");
+  await setProfileStatus(clinicId, action === "approve" ? "approved" : "draft");
   const back = new URL(`/admin?token=${encodeURIComponent(String(token))}`, req.url);
   return Response.redirect(back, 303);
 }

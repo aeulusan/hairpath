@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     return new Response("Bad request", { status: 400 });
   }
 
-  updateLeadStatus(id, status as LeadStatus);
+  await updateLeadStatus(id, status as LeadStatus);
   const back = new URL(`/admin?token=${encodeURIComponent(token as string)}`, req.url);
   return Response.redirect(back, 303);
 }

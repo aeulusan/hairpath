@@ -85,7 +85,7 @@ async function ingestNews(clinic: Clinic, term: string): Promise<number> {
     const pubDate = tag(item, "pubDate");
     const publishedAt = pubDate ? new Date(pubDate).toISOString() : null;
     if (isBlockedAuthor(clinic, tag(item, "source"))) continue;
-    const id = upsertSource({
+    const id = await upsertSource({
       clinicId: clinic.id,
       kind: "news",
       url: link,
@@ -115,7 +115,7 @@ async function ingestYouTube(clinic: Clinic, term: string): Promise<number> {
   let added = 0;
   for (const item of data.items ?? []) {
     if (isBlockedAuthor(clinic, item.snippet.channelTitle)) continue;
-    const id = upsertSource({
+    const id = await upsertSource({
       clinicId: clinic.id,
       kind: "youtube",
       url: `https://www.youtube.com/watch?v=${item.id.videoId}`,
@@ -185,7 +185,7 @@ async function ingestRedditViaBrave(clinic: Clinic, term: string): Promise<numbe
   for (const r of await braveSearch(`"${term}" site:reddit.com`)) {
     const sub = r.url.match(/reddit\.com\/(r\/[^/]+)/)?.[1];
     if (!sub || isBlockedAuthor(clinic, sub)) continue;
-    const id = upsertSource({
+    const id = await upsertSource({
       clinicId: clinic.id,
       kind: "reddit",
       url: r.url,
@@ -227,7 +227,7 @@ async function ingestReddit(clinic: Clinic, term: string): Promise<number> {
   for (const child of data.data?.children ?? []) {
     const p = child.data;
     if (!p?.permalink || p.over_18) continue;
-    const id = upsertSource({
+    const id = await upsertSource({
       clinicId: clinic.id,
       kind: "reddit",
       url: `https://www.reddit.com${p.permalink}`,
@@ -247,7 +247,7 @@ async function ingestForums(clinic: Clinic, term: string): Promise<number> {
   let added = 0;
   for (const r of await braveSearch(`"${term}" (${sites})`)) {
     if (!FORUM_SITES.some((s) => r.url.includes(s))) continue;
-    const id = upsertSource({
+    const id = await upsertSource({
       clinicId: clinic.id,
       kind: "forum",
       url: r.url,
@@ -358,7 +358,7 @@ export async function ingestSacekimiBoard(clinics: Clinic[]): Promise<SacekimiSt
         const normTitle = turkishNorm(title);
         for (const { clinic, terms } of targets) {
           if (!terms.some((t) => normTitle.includes(t))) continue;
-          const id = upsertSource({
+          const id = await upsertSource({
             clinicId: clinic.id,
             kind: "forum",
             url: `${SACEKIMI_BASE}/index.php?topic=${topicId}.0`,

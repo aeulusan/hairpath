@@ -22,7 +22,7 @@ export default async function TracesPage({
     );
   }
 
-  const traces = listAiTraces(100);
+  const traces = await listAiTraces(100);
   const totalCost = traces.reduce((sum, t) => sum + (estimateCostUsd(t) ?? 0), 0);
   const totalIn = traces.reduce((s, t) => s + (t.inputTokens ?? 0), 0);
   const totalOut = traces.reduce((s, t) => s + (t.outputTokens ?? 0), 0);

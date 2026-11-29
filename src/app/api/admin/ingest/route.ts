@@ -16,8 +16,8 @@ export async function POST(req: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
-  seedClinics();
-  const clinics = listClinics();
+  await seedClinics();
+  const clinics = await listClinics();
   const only = url.searchParams.get("slug");
   // Permissioned forum board first, so new sources feed profile regeneration.
   const sacekimi = await ingestSacekimiBoard(clinics);
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   for (const clinic of clinics) {
     if (only && clinic.slug !== only) continue;
     const stats = await ingestClinic(clinic);
-    const sources = listSources(clinic.id);
+    const sources = await listSources(clinic.id);
     const profile = await generateProfile(clinic, sources);
     results.push({ ...stats, sources: sources.length, profile: profile.status, profileError: profile.error });
   }

@@ -13,14 +13,14 @@ export default async function ResultPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const row = getAssessment(id);
+  const row = await getAssessment(id);
   if (!row) notFound();
 
   // Similar public cases, matched on clinical attributes from the estimate —
   // only for real (non-demo) results that produced a graft range or stage.
   const similarCases =
     row.ai_status === "ok" && row.ai_result
-      ? matchCases({
+      ? await matchCases({
           graftRange: row.ai_result.graftRange,
           norwoodText: row.ai_result.norwood,
         })

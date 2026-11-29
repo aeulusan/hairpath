@@ -1,8 +1,9 @@
 import seedData from "@/config/seed-clinics.json";
-import { getDb } from "./db";
+import { query } from "./data";
 
 // Discover: clinics, their public-discussion sources, monthly mention counts,
 // and generated research profiles. Profiles are drafts until a human approves.
+// All SQL goes through the dual-driver adapter in data.ts.
 
 export type VerificationStatus = "none" | "in_progress" | "verified_partner";
 export type SourceKind = "youtube" | "news" | "reddit" | "forum" | "article" | "manual";
@@ -66,77 +67,6 @@ export interface ClinicProfile {
   is_demo: boolean;
 }
 
-let ensured = false;
-function db() {
-  const d = getDb();
-  if (!ensured) {
-    d.exec(`
-      CREATE TABLE IF NOT EXISTS clinics (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        slug TEXT NOT NULL UNIQUE,
-        name TEXT NOT NULL,
-        city TEXT,
-        country TEXT,
-        verification_status TEXT NOT NULL DEFAULT 'none',
-        partner INTEGER NOT NULL DEFAULT 0,
-        founder_affiliated INTEGER NOT NULL DEFAULT 0,
-        website TEXT,
-        founded_year INTEGER,
-        techniques TEXT,
-        languages TEXT,
-        care_model TEXT NOT NULL DEFAULT 'unstated',
-        care_model_source TEXT
-      );
-      CREATE TABLE IF NOT EXISTS clinic_sources (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        clinic_id INTEGER NOT NULL REFERENCES clinics(id),
-        kind TEXT NOT NULL,
-        url TEXT NOT NULL,
-        title TEXT NOT NULL,
-        author TEXT,
-        published_at TEXT,
-        fetched_at INTEGER NOT NULL,
-        raw_excerpt TEXT,
-        status TEXT NOT NULL DEFAULT 'active',
-        UNIQUE(clinic_id, url)
-      );
-      CREATE TABLE IF NOT EXISTS clinic_mentions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        clinic_id INTEGER NOT NULL REFERENCES clinics(id),
-        source_id INTEGER NOT NULL REFERENCES clinic_sources(id),
-        month TEXT NOT NULL,
-        UNIQUE(clinic_id, source_id)
-      );
-      CREATE TABLE IF NOT EXISTS clinic_profiles (
-        clinic_id INTEGER PRIMARY KEY REFERENCES clinics(id),
-        themes TEXT NOT NULL,
-        overall TEXT NOT NULL,
-        confidence TEXT NOT NULL,
-        generated_at INTEGER NOT NULL,
-        model TEXT NOT NULL,
-        prompt_version TEXT NOT NULL,
-        review_status TEXT NOT NULL DEFAULT 'draft',
-        is_demo INTEGER NOT NULL DEFAULT 0
-      );
-    `);
-    // Columns added after the table first shipped (CREATE IF NOT EXISTS
-    // doesn't alter existing tables).
-    const cols = new Set(
-      (d.prepare(`PRAGMA table_info(clinics)`).all() as { name: string }[]).map((r) => r.name),
-    );
-    const addColumn = (name: string, ddl: string) => {
-      if (!cols.has(name)) d.exec(`ALTER TABLE clinics ADD COLUMN ${ddl}`);
-    };
-    addColumn("founded_year", "founded_year INTEGER");
-    addColumn("techniques", "techniques TEXT");
-    addColumn("languages", "languages TEXT");
-    addColumn("care_model", "care_model TEXT NOT NULL DEFAULT 'unstated'");
-    addColumn("care_model_source", "care_model_source TEXT");
-    ensured = true;
-  }
-  return d;
-}
-
 interface RawClinic {
   id: number;
   slug: string;
@@ -176,17 +106,7 @@ function toClinic(r: RawClinic): Clinic {
   };
 }
 
-export function seedClinics(): void {
-  const insert = db().prepare(
-    `INSERT INTO clinics (slug, name, city, country, founder_affiliated, website,
-       founded_year, techniques, languages, care_model, care_model_source)
-     VALUES (@slug, @name, @city, @country, @founderAffiliated, @website,
-       @foundedYear, @techniques, @languages, @careModel, @careModelSource)
-     ON CONFLICT(slug) DO UPDATE SET name=@name, city=@city, country=@country,
-       founder_affiliated=@founderAffiliated, website=@website, founded_year=@foundedYear,
-       techniques=@techniques, languages=@languages, care_model=@careModel,
-       care_model_source=@careModelSource`,
-  );
+export async function seedClinics(): Promise<void> {
   for (const c of seedData.clinics) {
     const extra = c as Partial<{
       website: string;
@@ -196,32 +116,42 @@ export function seedClinics(): void {
       careModel: CareModel;
       careModelSource: string;
     }>;
-    insert.run({
-      slug: c.slug,
-      name: c.name,
-      city: c.city ?? null,
-      country: c.country ?? null,
-      founderAffiliated: "founderAffiliated" in c && c.founderAffiliated ? 1 : 0,
-      website: extra.website ?? null,
-      foundedYear: extra.foundedYear ?? null,
-      techniques: extra.techniques?.length ? JSON.stringify(extra.techniques) : null,
-      languages: extra.languages?.length ? JSON.stringify(extra.languages) : null,
-      careModel: extra.careModel ?? "unstated",
-      careModelSource: extra.careModelSource ?? null,
-    });
+    await query(
+      `INSERT INTO clinics (slug, name, city, country, founder_affiliated, website,
+         founded_year, techniques, languages, care_model, care_model_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (slug) DO UPDATE SET name=excluded.name, city=excluded.city,
+         country=excluded.country, founder_affiliated=excluded.founder_affiliated,
+         website=excluded.website, founded_year=excluded.founded_year,
+         techniques=excluded.techniques, languages=excluded.languages,
+         care_model=excluded.care_model, care_model_source=excluded.care_model_source`,
+      [
+        c.slug,
+        c.name,
+        c.city ?? null,
+        c.country ?? null,
+        "founderAffiliated" in c && c.founderAffiliated ? 1 : 0,
+        extra.website ?? null,
+        extra.foundedYear ?? null,
+        extra.techniques?.length ? JSON.stringify(extra.techniques) : null,
+        extra.languages?.length ? JSON.stringify(extra.languages) : null,
+        extra.careModel ?? "unstated",
+        extra.careModelSource ?? null,
+      ],
+    );
   }
 }
 
-export function listClinics(): Clinic[] {
-  return (db().prepare(`SELECT * FROM clinics ORDER BY name`).all() as RawClinic[]).map(toClinic);
+export async function listClinics(): Promise<Clinic[]> {
+  return (await query<RawClinic>(`SELECT * FROM clinics ORDER BY name`)).map(toClinic);
 }
 
-export function getClinicBySlug(slug: string): Clinic | null {
-  const r = db().prepare(`SELECT * FROM clinics WHERE slug = ?`).get(slug) as RawClinic | undefined;
-  return r ? toClinic(r) : null;
+export async function getClinicBySlug(slug: string): Promise<Clinic | null> {
+  const rows = await query<RawClinic>(`SELECT * FROM clinics WHERE slug = $1`, [slug]);
+  return rows[0] ? toClinic(rows[0]) : null;
 }
 
-export function upsertSource(s: {
+export async function upsertSource(s: {
   clinicId: number;
   kind: SourceKind;
   url: string;
@@ -229,14 +159,13 @@ export function upsertSource(s: {
   author?: string | null;
   publishedAt?: string | null;
   rawExcerpt?: string | null;
-}): number | null {
-  const res = db()
-    .prepare(
-      `INSERT INTO clinic_sources (clinic_id, kind, url, title, author, published_at, fetched_at, raw_excerpt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(clinic_id, url) DO NOTHING`,
-    )
-    .run(
+}): Promise<number | null> {
+  const inserted = await query<{ id: number }>(
+    `INSERT INTO clinic_sources (clinic_id, kind, url, title, author, published_at, fetched_at, raw_excerpt)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ON CONFLICT (clinic_id, url) DO NOTHING
+     RETURNING id`,
+    [
       s.clinicId,
       s.kind,
       s.url,
@@ -245,39 +174,42 @@ export function upsertSource(s: {
       s.publishedAt ?? null,
       Date.now(),
       s.rawExcerpt?.slice(0, 300) ?? null,
-    );
-  if (res.changes === 0) return null; // already known
-  const sourceId = Number(res.lastInsertRowid);
+    ],
+  );
+  if (inserted.length === 0) return null; // already known
+  const sourceId = inserted[0].id;
   const month = (s.publishedAt ?? new Date().toISOString()).slice(0, 7);
-  db()
-    .prepare(
-      `INSERT INTO clinic_mentions (clinic_id, source_id, month) VALUES (?, ?, ?)
-       ON CONFLICT(clinic_id, source_id) DO NOTHING`,
-    )
-    .run(s.clinicId, sourceId, month);
+  await query(
+    `INSERT INTO clinic_mentions (clinic_id, source_id, month) VALUES ($1, $2, $3)
+     ON CONFLICT (clinic_id, source_id) DO NOTHING`,
+    [s.clinicId, sourceId, month],
+  );
   return sourceId;
 }
 
-export function listSources(clinicId: number): ClinicSource[] {
-  return db()
-    .prepare(
-      `SELECT * FROM clinic_sources WHERE clinic_id = ? AND status = 'active'
-       ORDER BY published_at DESC NULLS LAST, fetched_at DESC LIMIT 100`,
-    )
-    .all(clinicId) as ClinicSource[];
+export async function listSources(clinicId: number): Promise<ClinicSource[]> {
+  return query<ClinicSource>(
+    `SELECT * FROM clinic_sources WHERE clinic_id = $1 AND status = 'active'
+     ORDER BY published_at DESC NULLS LAST, fetched_at DESC LIMIT 100`,
+    [clinicId],
+  );
 }
 
-export function mentionsByMonth(clinicId: number, months = 12): { month: string; count: number }[] {
-  const rows = db()
-    .prepare(
-      `SELECT month, COUNT(*) as count FROM clinic_mentions WHERE clinic_id = ?
-       GROUP BY month ORDER BY month DESC LIMIT ?`,
-    )
-    .all(clinicId, months) as { month: string; count: number }[];
+export async function mentionsByMonth(
+  clinicId: number,
+  months = 12,
+): Promise<{ month: string; count: number }[]> {
+  const rows = await query<{ month: string; count: number }>(
+    `SELECT month, COUNT(*) as count FROM clinic_mentions WHERE clinic_id = $1
+     GROUP BY month ORDER BY month DESC LIMIT $2`,
+    [clinicId, months],
+  );
   return rows.reverse();
 }
 
-export function mentionCounts(): Map<number, { recent: number; prior: number; total: number }> {
+export async function mentionCounts(): Promise<
+  Map<number, { recent: number; prior: number; total: number }>
+> {
   // UTC-safe month keys: local-Date + toISOString shifts the month boundary
   // in non-UTC timezones, silently dropping a month from the window.
   const now = new Date();
@@ -289,30 +221,30 @@ export function mentionCounts(): Map<number, { recent: number; prior: number; to
   };
   const recentMonths = [key(0), key(-1)];
   const priorMonths = [key(-2), key(-3)];
-  const rows = db()
-    .prepare(`SELECT clinic_id, month, COUNT(*) as count FROM clinic_mentions GROUP BY clinic_id, month`)
-    .all() as { clinic_id: number; month: string; count: number }[];
+  const rows = await query<{ clinic_id: number; month: string; count: number }>(
+    `SELECT clinic_id, month, COUNT(*) as count FROM clinic_mentions GROUP BY clinic_id, month`,
+  );
   const map = new Map<number, { recent: number; prior: number; total: number }>();
   for (const r of rows) {
     const entry = map.get(r.clinic_id) ?? { recent: 0, prior: 0, total: 0 };
-    entry.total += r.count;
-    if (recentMonths.includes(r.month)) entry.recent += r.count;
-    else if (priorMonths.includes(r.month)) entry.prior += r.count;
+    entry.total += Number(r.count);
+    if (recentMonths.includes(r.month)) entry.recent += Number(r.count);
+    else if (priorMonths.includes(r.month)) entry.prior += Number(r.count);
     map.set(r.clinic_id, entry);
   }
   return map;
 }
 
-export function saveProfile(p: Omit<ClinicProfile, "review_status"> & { review_status?: ReviewStatus }): void {
-  db()
-    .prepare(
-      `INSERT INTO clinic_profiles (clinic_id, themes, overall, confidence, generated_at, model, prompt_version, review_status, is_demo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(clinic_id) DO UPDATE SET themes=excluded.themes, overall=excluded.overall,
-         confidence=excluded.confidence, generated_at=excluded.generated_at, model=excluded.model,
-         prompt_version=excluded.prompt_version, review_status='draft', is_demo=excluded.is_demo`,
-    )
-    .run(
+export async function saveProfile(
+  p: Omit<ClinicProfile, "review_status"> & { review_status?: ReviewStatus },
+): Promise<void> {
+  await query(
+    `INSERT INTO clinic_profiles (clinic_id, themes, overall, confidence, generated_at, model, prompt_version, review_status, is_demo)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (clinic_id) DO UPDATE SET themes=excluded.themes, overall=excluded.overall,
+       confidence=excluded.confidence, generated_at=excluded.generated_at, model=excluded.model,
+       prompt_version=excluded.prompt_version, review_status='draft', is_demo=excluded.is_demo`,
+    [
       p.clinic_id,
       JSON.stringify(p.themes),
       p.overall,
@@ -322,17 +254,22 @@ export function saveProfile(p: Omit<ClinicProfile, "review_status"> & { review_s
       p.prompt_version,
       p.review_status ?? "draft",
       p.is_demo ? 1 : 0,
-    );
+    ],
+  );
 }
 
-export function getProfile(clinicId: number): ClinicProfile | null {
-  const r = db().prepare(`SELECT * FROM clinic_profiles WHERE clinic_id = ?`).get(clinicId) as
-    | (Omit<ClinicProfile, "themes" | "is_demo"> & { themes: string; is_demo: number })
-    | undefined;
+export async function getProfile(clinicId: number): Promise<ClinicProfile | null> {
+  const rows = await query<
+    Omit<ClinicProfile, "themes" | "is_demo"> & { themes: string; is_demo: number }
+  >(`SELECT * FROM clinic_profiles WHERE clinic_id = $1`, [clinicId]);
+  const r = rows[0];
   if (!r) return null;
   return { ...r, themes: JSON.parse(r.themes), is_demo: r.is_demo === 1 };
 }
 
-export function setProfileStatus(clinicId: number, status: ReviewStatus): void {
-  db().prepare(`UPDATE clinic_profiles SET review_status = ? WHERE clinic_id = ?`).run(status, clinicId);
+export async function setProfileStatus(clinicId: number, status: ReviewStatus): Promise<void> {
+  await query(`UPDATE clinic_profiles SET review_status = $1 WHERE clinic_id = $2`, [
+    status,
+    clinicId,
+  ]);
 }

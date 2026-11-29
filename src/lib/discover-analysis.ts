@@ -75,7 +75,7 @@ export async function generateProfile(
   if (!process.env.ANTHROPIC_API_KEY) {
     // Demo placeholder: deliberately generic — makes NO claims about the
     // (real) clinic. Never approved automatically.
-    saveProfile({
+    await saveProfile({
       clinic_id: clinic.id,
       themes: [
         {
@@ -172,7 +172,7 @@ export async function generateProfile(
         .map((q) => ({ text: String(q.text).split(/\s+/).slice(0, 25).join(" "), sourceId: q.sourceId })),
       sourceCount: Math.min(Number(t.sourceCount) || 0, sources.length),
     }));
-    saveProfile({
+    await saveProfile({
       clinic_id: clinic.id,
       themes,
       overall: String(input.overall).slice(0, 800),

@@ -35,7 +35,7 @@ export default async function AdminPage({
     );
   }
 
-  const rows = listAssessments();
+  const rows = await listAssessments();
 
   return (
     <Shell>
@@ -149,9 +149,17 @@ export default async function AdminPage({
   );
 }
 
-function DiscoverSection({ token }: { token: string }) {
-  seedClinics();
-  const clinics = listClinics();
+async function DiscoverSection({ token }: { token: string }) {
+  await seedClinics();
+  const clinics = await listClinics();
+  const details = new Map(
+    await Promise.all(
+      clinics.map(async (c) => {
+        const [profile, sources] = await Promise.all([getProfile(c.id), listSources(c.id)]);
+        return [c.id, { profile, sourceCount: sources.length }] as const;
+      }),
+    ),
+  );
   return (
     <div className="mt-12">
       <div className="flex items-center justify-between">
@@ -168,8 +176,10 @@ function DiscoverSection({ token }: { token: string }) {
       </p>
       <div className="mt-4 space-y-2">
         {clinics.map((clinic) => {
-          const profile = getProfile(clinic.id);
-          const sourceCount = listSources(clinic.id).length;
+          const { profile, sourceCount } = details.get(clinic.id) ?? {
+            profile: null,
+            sourceCount: 0,
+          };
           return (
             <div
               key={clinic.id}

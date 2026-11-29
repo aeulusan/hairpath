@@ -23,8 +23,8 @@ Without `ANTHROPIC_API_KEY` the funnel works end-to-end with a clearly-labeled m
 |---|---|---|
 | App | Next.js 15, App Router, Tailwind 4 | same, deployed on Vercel/Render |
 | AI analysis | Claude vision (`claude-opus-5-5`), strict tool use (`tool_choice: auto` — forced tool choice is removed on current models) → zod-validated JSON (`src/lib/analysis.ts`) | add doctor-labeled eval set; calibrate prompt against it before launch |
-| DB | SQLite via better-sqlite3 (`data/app.db`, `src/lib/db.ts`) | Postgres (Supabase/Neon) — port the DAO functions only |
-| Photo storage | local disk `data/uploads/` (gitignored, never `public/`) (`src/lib/storage.ts`) | S3 us-east-1 / Supabase Storage with signed URLs; same interface |
+| DB | dual-driver (`src/lib/data.ts`): Postgres when `DATABASE_URL` is set, local SQLite otherwise | set `DATABASE_URL` (Supabase/Neon); one-time data copy via `node scripts/migrate-to-cloud.mjs` |
+| Photo storage | dual-driver (`src/lib/storage.ts`): S3-compatible bucket + signed URLs when `STORAGE_S3_*` is set, local disk otherwise | set `STORAGE_S3_*` (Supabase Storage S3 keys); same migration script uploads existing photos |
 | Photo quality | client canvas checks: brightness + Laplacian blur (`src/lib/photo-quality.ts`) | add MediaPipe FaceLandmarker: face presence + head pose per angle |
 | Uploads | client-side compress → JPEG @1600px (`browser-image-compression`); canvas re-encode strips EXIF/GPS | keep |
 | Admin | token-gated `/admin` | real auth (Clerk/Supabase) + clinic portal |
@@ -36,6 +36,14 @@ Without `ANTHROPIC_API_KEY` the funnel works end-to-end with a clearly-labeled m
 - **FTC:** clinic-sharing consent is a separate, optional, plainly-worded checkbox (GoodRx/BetterHelp enforcement is about exactly this). Leads without that consent must never be forwarded — the admin console flags them. Paid clinic relationships are disclosed in the footer.
 - **State health-data laws:** build to Washington MHMD standard (explicit consent to collect + share, deletion on request). Deletion endpoint is on the roadmap — until then, delete manually from `data/`.
 - Result URLs are unguessable nanoids — acceptable for MVP, add auth before scale.
+
+## Deploying (Vercel + Supabase)
+
+1. Create a Supabase project: copy the **pooled** Postgres connection string → `DATABASE_URL`; create a **private** storage bucket and S3 access keys → `STORAGE_S3_*` (endpoint `https://<ref>.storage.supabase.co/storage/v1/s3`).
+2. Copy local data up once: `node scripts/migrate-to-cloud.mjs` (idempotent; reads `.env.local`).
+3. Import the repo in Vercel; set `ANTHROPIC_API_KEY`, `ADMIN_TOKEN`, `DATABASE_URL`, `STORAGE_S3_*`, and the discover keys as env vars.
+4. Point the domain's DNS at Vercel; set up `feedback@` forwarding (ImprovMX).
+5. Before announcing: rate limiting + Turnstile on `/api/assessments` (roadmap item 2).
 
 ## Roadmap (ordered)
 

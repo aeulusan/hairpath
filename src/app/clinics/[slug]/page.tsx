@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const clinic = getClinicBySlug(slug);
+  const clinic = await getClinicBySlug(slug);
   if (!clinic) return {};
   return {
     title: `${clinic.name} Hair Transplant — What People Actually Say (${new Date().getFullYear()})`,
@@ -38,14 +38,16 @@ export default async function ClinicPage({
 }) {
   const { slug } = await params;
   const { preview_token } = await searchParams;
-  seedClinics();
-  const clinic = getClinicBySlug(slug);
+  await seedClinics();
+  const clinic = await getClinicBySlug(slug);
   if (!clinic) notFound();
 
-  const profile = getProfile(clinic.id);
-  const sources = listSources(clinic.id);
-  const months = mentionsByMonth(clinic.id);
-  const caseSummary = clinicCaseSummary(clinic.id);
+  const [profile, sources, months, caseSummary] = await Promise.all([
+    getProfile(clinic.id),
+    listSources(clinic.id),
+    mentionsByMonth(clinic.id),
+    clinicCaseSummary(clinic.id),
+  ]);
   const isAdminPreview =
     !!process.env.ADMIN_TOKEN && preview_token === process.env.ADMIN_TOKEN;
   const showProfile = profile && (profile.review_status === "approved" || isAdminPreview);

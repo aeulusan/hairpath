@@ -17,26 +17,29 @@ export default async function ClinicsIndexPage({
   searchParams: Promise<{ country?: string; technique?: string; care?: string }>;
 }) {
   const filters = await searchParams;
-  seedClinics();
-  const clinics = listClinics();
-  const counts = mentionCounts();
+  await seedClinics();
+  const clinics = await listClinics();
+  const counts = await mentionCounts();
 
   const countries = [...new Set(clinics.map((c) => c.country).filter((c): c is string => !!c))].sort();
   const techniques = [...new Set(clinics.flatMap((c) => c.techniques))].sort();
   const careModels = [...new Set(clinics.map((c) => c.care_model).filter((m) => m !== "unstated"))];
 
-  const ranked = clinics
-    .filter(
-      (c) =>
-        (!filters.country || c.country === filters.country) &&
-        (!filters.technique || c.techniques.includes(filters.technique)) &&
-        (!filters.care || c.care_model === filters.care),
+  const filtered = clinics.filter(
+    (c) =>
+      (!filters.country || c.country === filters.country) &&
+      (!filters.technique || c.techniques.includes(filters.technique)) &&
+      (!filters.care || c.care_model === filters.care),
+  );
+  const ranked = (
+    await Promise.all(
+      filtered.map(async (c) => {
+        const m = counts.get(c.id) ?? { recent: 0, prior: 0, total: 0 };
+        const profile = await getProfile(c.id);
+        return { clinic: c, ...m, published: profile?.review_status === "approved" };
+      }),
     )
-    .map((c) => {
-      const m = counts.get(c.id) ?? { recent: 0, prior: 0, total: 0 };
-      return { clinic: c, ...m, published: getProfile(c.id)?.review_status === "approved" };
-    })
-    .sort((a, b) => b.recent - a.recent || b.total - a.total);
+  ).sort((a, b) => b.recent - a.recent || b.total - a.total);
 
   // Chip href: toggles its own param, keeps the others.
   const chipHref = (key: "country" | "technique" | "care", value: string) => {

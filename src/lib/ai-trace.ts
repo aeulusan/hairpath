@@ -1,10 +1,10 @@
-import { getDb } from "./db";
+import { query } from "./data";
 
-// Local AI observability: every Anthropic call is recorded in SQLite, so the
-// full exchange stays on our infrastructure (traces include health data — they
-// must never go to a third-party observability SaaS). Photos are summarized
-// (angle + byte size), never stored in traces: the originals already live in
-// the assessment row / on disk.
+// Local AI observability: every Anthropic call is recorded in our own
+// database, so the full exchange stays on our infrastructure (traces include
+// health data — they must never go to a third-party observability SaaS).
+// Photos are summarized (angle + byte size), never stored in traces: the
+// originals already live in the assessment row / in photo storage.
 
 export type AiCaller = "assessment" | "discover_profile" | "case_extraction";
 
@@ -30,67 +30,33 @@ export interface AiTraceRow extends AiTraceRecord {
   created_at: number;
 }
 
-let ensured = false;
-function db() {
-  const d = getDb();
-  if (!ensured) {
-    d.exec(`
-      CREATE TABLE IF NOT EXISTS ai_traces (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        created_at INTEGER NOT NULL,
-        caller TEXT NOT NULL,
-        ref_id TEXT,
-        model TEXT NOT NULL,
-        prompt_version TEXT,
-        request_summary TEXT NOT NULL,
-        response_raw TEXT,
-        stop_reason TEXT,
-        input_tokens INTEGER,
-        output_tokens INTEGER,
-        cache_read_tokens INTEGER,
-        cache_creation_tokens INTEGER,
-        duration_ms INTEGER NOT NULL,
-        status TEXT NOT NULL,
-        error TEXT
-      );
-      CREATE INDEX IF NOT EXISTS idx_ai_traces_created ON ai_traces(created_at DESC);
-    `);
-    ensured = true;
-  }
-  return d;
-}
-
-// Never let tracing break the product path.
+// Never let tracing break the product path. Fire-and-forget: callers may
+// invoke this without awaiting; failures only log.
 export function recordAiTrace(t: AiTraceRecord): void {
-  try {
-    db()
-      .prepare(
-        `INSERT INTO ai_traces
-          (created_at, caller, ref_id, model, prompt_version, request_summary,
-           response_raw, stop_reason, input_tokens, output_tokens,
-           cache_read_tokens, cache_creation_tokens, duration_ms, status, error)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        Date.now(),
-        t.caller,
-        t.refId,
-        t.model,
-        t.promptVersion,
-        JSON.stringify(t.requestSummary ?? null),
-        t.responseRaw == null ? null : JSON.stringify(t.responseRaw),
-        t.stopReason,
-        t.inputTokens,
-        t.outputTokens,
-        t.cacheReadTokens,
-        t.cacheCreationTokens,
-        t.durationMs,
-        t.status,
-        t.error,
-      );
-  } catch (e) {
-    console.error("ai-trace: failed to record", e);
-  }
+  query(
+    `INSERT INTO ai_traces
+      (created_at, caller, ref_id, model, prompt_version, request_summary,
+       response_raw, stop_reason, input_tokens, output_tokens,
+       cache_read_tokens, cache_creation_tokens, duration_ms, status, error)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+    [
+      Date.now(),
+      t.caller,
+      t.refId,
+      t.model,
+      t.promptVersion,
+      JSON.stringify(t.requestSummary ?? null),
+      t.responseRaw == null ? null : JSON.stringify(t.responseRaw),
+      t.stopReason,
+      t.inputTokens,
+      t.outputTokens,
+      t.cacheReadTokens,
+      t.cacheCreationTokens,
+      t.durationMs,
+      t.status,
+      t.error,
+    ],
+  ).catch((e) => console.error("ai-trace: failed to record", e));
 }
 
 interface RawTraceRow {
@@ -112,10 +78,11 @@ interface RawTraceRow {
   error: string | null;
 }
 
-export function listAiTraces(limit = 100): AiTraceRow[] {
-  const raws = db()
-    .prepare(`SELECT * FROM ai_traces ORDER BY created_at DESC LIMIT ?`)
-    .all(limit) as RawTraceRow[];
+export async function listAiTraces(limit = 100): Promise<AiTraceRow[]> {
+  const raws = await query<RawTraceRow>(
+    `SELECT * FROM ai_traces ORDER BY created_at DESC LIMIT $1`,
+    [limit],
+  );
   return raws.map((r) => ({
     id: r.id,
     created_at: r.created_at,

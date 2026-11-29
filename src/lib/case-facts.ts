@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { recordAiTrace } from "./ai-trace";
-import { getDb } from "./db";
+import { query } from "./data";
 
 // Similar-cases phase 1: structured facts extracted from public patient-posted
 // threads (reddit/forum sources), matched to a patient's assessment by clinical
@@ -30,29 +30,6 @@ export interface MatchedCase extends CaseFact {
   kind: string;
   clinic_name: string;
   clinic_slug: string;
-}
-
-let ensured = false;
-function db() {
-  const d = getDb();
-  if (!ensured) {
-    d.exec(`
-      CREATE TABLE IF NOT EXISTS case_facts (
-        source_id INTEGER PRIMARY KEY REFERENCES clinic_sources(id),
-        clinic_id INTEGER NOT NULL REFERENCES clinics(id),
-        is_case INTEGER NOT NULL,
-        grafts INTEGER,
-        norwood INTEGER,
-        followup_months INTEGER,
-        technique TEXT,
-        extracted_at INTEGER NOT NULL,
-        prompt_version TEXT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS idx_case_facts_case ON case_facts(is_case, grafts);
-    `);
-    ensured = true;
-  }
-  return d;
 }
 
 const SYSTEM_PROMPT = `You classify hair-transplant forum/reddit threads from their title and excerpt only.
@@ -110,24 +87,18 @@ export async function extractCaseFacts(
   const out = { examined: 0, cases: 0, errors: [] as string[] };
   if (!process.env.ANTHROPIC_API_KEY) return out;
 
-  const pending = db()
-    .prepare(
-      `SELECT s.id, s.clinic_id, s.title, s.raw_excerpt
-       FROM clinic_sources s
-       LEFT JOIN case_facts f ON f.source_id = s.id
-       WHERE f.source_id IS NULL AND s.status = 'active' AND s.kind IN ('reddit', 'forum')
-       ORDER BY s.id LIMIT ?`,
-    )
-    .all(maxSources) as PendingSource[];
+  const pending = await query<PendingSource>(
+    `SELECT s.id, s.clinic_id, s.title, s.raw_excerpt
+     FROM clinic_sources s
+     LEFT JOIN case_facts f ON f.source_id = s.id
+     WHERE f.source_id IS NULL AND s.status = 'active' AND s.kind IN ('reddit', 'forum')
+     ORDER BY s.id LIMIT $1`,
+    [maxSources],
+  );
   if (pending.length === 0) return out;
 
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   const client = new Anthropic();
-  const insert = db().prepare(
-    `INSERT OR REPLACE INTO case_facts
-      (source_id, clinic_id, is_case, grafts, norwood, followup_months, technique, extracted_at, prompt_version)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
 
   for (let i = 0; i < pending.length; i += BATCH_SIZE) {
     const batch = pending.slice(i, i + BATCH_SIZE);
@@ -186,16 +157,25 @@ export async function extractCaseFacts(
       for (const c of cases) {
         const src = byId.get(c.sourceId);
         if (!src) continue; // hallucinated id — drop
-        insert.run(
-          src.id,
-          src.clinic_id,
-          c.isCase ? 1 : 0,
-          clampInt(c.grafts, 200, 10000),
-          clampInt(c.norwood, 1, 7),
-          clampInt(c.followupMonths, 0, 60),
-          c.technique ? String(c.technique).slice(0, 20) : null,
-          Date.now(),
-          PROMPT_VERSION,
+        await query(
+          `INSERT INTO case_facts
+            (source_id, clinic_id, is_case, grafts, norwood, followup_months, technique, extracted_at, prompt_version)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (source_id) DO UPDATE SET is_case=excluded.is_case,
+             grafts=excluded.grafts, norwood=excluded.norwood,
+             followup_months=excluded.followup_months, technique=excluded.technique,
+             extracted_at=excluded.extracted_at, prompt_version=excluded.prompt_version`,
+          [
+            src.id,
+            src.clinic_id,
+            c.isCase ? 1 : 0,
+            clampInt(c.grafts, 200, 10000),
+            clampInt(c.norwood, 1, 7),
+            clampInt(c.followupMonths, 0, 60),
+            c.technique ? String(c.technique).slice(0, 20) : null,
+            Date.now(),
+            PROMPT_VERSION,
+          ],
         );
         out.examined++;
         if (c.isCase) out.cases++;
@@ -269,15 +249,18 @@ const MIN_CASES_FOR_SUMMARY = 5;
  * about OUR corpus ("cases we collected report…"), never about the clinic —
  * the UI pairs this with a selection-bias disclosure.
  */
-export function clinicCaseSummary(clinicId: number): ClinicCaseSummary | null {
-  const rows = db()
-    .prepare(
-      `SELECT f.grafts, f.followup_months, f.technique
-       FROM case_facts f
-       JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
-       WHERE f.clinic_id = ? AND f.is_case = 1`,
-    )
-    .all(clinicId) as { grafts: number | null; followup_months: number | null; technique: string | null }[];
+export async function clinicCaseSummary(clinicId: number): Promise<ClinicCaseSummary | null> {
+  const rows = await query<{
+    grafts: number | null;
+    followup_months: number | null;
+    technique: string | null;
+  }>(
+    `SELECT f.grafts, f.followup_months, f.technique
+     FROM case_facts f
+     JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+     WHERE f.clinic_id = $1 AND f.is_case = 1`,
+    [clinicId],
+  );
   if (rows.length < MIN_CASES_FOR_SUMMARY) return null;
 
   const grafts = rows
@@ -301,27 +284,25 @@ export function clinicCaseSummary(clinicId: number): ClinicCaseSummary | null {
  * Attribute match: graft estimate within ±35% of the case's count, with a
  * Norwood-agreement and follow-up-length bonus. Returns best-first.
  */
-export function matchCases(params: {
+export async function matchCases(params: {
   graftRange: { min: number; max: number } | null;
   norwoodText: string | null;
   limit?: number;
-}): MatchedCase[] {
+}): Promise<MatchedCase[]> {
   const { graftRange, norwoodText } = params;
   const norwoods = parseNorwoodNumerals(norwoodText);
   if (!graftRange && norwoods.length === 0) return [];
 
-  const rows = db()
-    .prepare(
-      `SELECT f.source_id, f.clinic_id, f.is_case, f.grafts, f.norwood,
-              f.followup_months, f.technique,
-              s.title, s.url, s.author, s.kind,
-              c.name AS clinic_name, c.slug AS clinic_slug
-       FROM case_facts f
-       JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
-       JOIN clinics c ON c.id = f.clinic_id
-       WHERE f.is_case = 1 AND (f.grafts IS NOT NULL OR f.norwood IS NOT NULL)`,
-    )
-    .all() as (Omit<MatchedCase, "is_case"> & { is_case: number })[];
+  const rows = await query<Omit<MatchedCase, "is_case"> & { is_case: number }>(
+    `SELECT f.source_id, f.clinic_id, f.is_case, f.grafts, f.norwood,
+            f.followup_months, f.technique,
+            s.title, s.url, s.author, s.kind,
+            c.name AS clinic_name, c.slug AS clinic_slug
+     FROM case_facts f
+     JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+     JOIN clinics c ON c.id = f.clinic_id
+     WHERE f.is_case = 1 AND (f.grafts IS NOT NULL OR f.norwood IS NOT NULL)`,
+  );
 
   const mid = graftRange ? (graftRange.min + graftRange.max) / 2 : null;
   const scored = rows

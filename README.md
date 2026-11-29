@@ -1,6 +1,22 @@
-# HairPath (working title)
+# HairPath
 
-AI-assisted hair loss assessment that qualifies leads for verified hair-transplant clinics. Independent venture — US entity, separate from any clinic.
+**An honest, AI-assisted hair-loss assessment — including when the answer is "don't get surgery."** Plus neutral, source-linked research on what the public actually says about hair-transplant clinics.
+
+🌐 [hairpath.io](https://hairpath.io) · [How it's built](https://hairpath.io/how-its-built) · [Methodology](https://hairpath.io/clinics/methodology)
+
+Most of the hair-transplant internet is built to get you to a yes. HairPath starts from the other end: a conservative AI estimate of where you stand (reviewed by a physician before any treatment decision), and clinic research pages that only say what public sources say — attributed, quoted, and linked.
+
+**Why the engineering is interesting:**
+
+- **Bounded AI, not agents** — two single structured calls (Claude vision assessment, grounded clinic-discussion synthesis) with strict JSON schemas, zod re-validation, and code-enforced invariants on top of prompt rules. No loops, no framework.
+- **Humans gate every exit** — AI output never reaches a patient or the public without a human (and for treatment, a physician) in front of it.
+- **Local-first AI observability** — every model call traced to our own DB (tokens, cost, latency, raw output, prompt version); health data never goes to third-party trace SaaS.
+- **Compliance as architecture** — consent hard-blocks forwarding, EXIF stripped client-side, photos in private storage behind signed URLs, defamation posture enforced in both prompt and code.
+- **Dual-driver persistence** — one DAO; Postgres + S3 in production, SQLite + disk for zero-setup dev.
+
+Independent venture — US entity, separate from any clinic (conflict disclosed on-site).
+
+---
 
 **Patient flow:** intake questions → guided photo upload (client-side compression + quality warnings) → explicit consent → Claude vision analysis → educational result page → (with consent) case forwarded to verified partner clinics.
 

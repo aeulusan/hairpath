@@ -75,24 +75,40 @@ export default async function ClinicsIndexPage({
         </p>
 
         {(countries.length > 1 || techniques.length > 0 || careModels.length > 0) && (
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {countries.map((c) => (
-              <FilterChip key={c} href={chipHref("country", c)} active={filters.country === c}>
-                {c}
-              </FilterChip>
-            ))}
-            {techniques.map((t) => (
-              <FilterChip key={t} href={chipHref("technique", t)} active={filters.technique === t}>
-                {t}
-              </FilterChip>
-            ))}
-            {careModels.map((m) => (
-              <FilterChip key={m} href={chipHref("care", m)} active={filters.care === m}>
-                {CARE_MODEL_LABELS[m as CareModel]}
-              </FilterChip>
-            ))}
+          <div className="mt-6 space-y-2">
+            {countries.length > 1 && (
+              <FilterRow label="Location">
+                {countries.map((c) => (
+                  <FilterChip key={c} href={chipHref("country", c)} active={filters.country === c}>
+                    {c}
+                  </FilterChip>
+                ))}
+              </FilterRow>
+            )}
+            {techniques.length > 0 && (
+              <FilterRow label="Technique">
+                {techniques.map((t) => (
+                  <FilterChip
+                    key={t}
+                    href={chipHref("technique", t)}
+                    active={filters.technique === t}
+                  >
+                    {t}
+                  </FilterChip>
+                ))}
+              </FilterRow>
+            )}
+            {careModels.length > 0 && (
+              <FilterRow label="Care model" note="as stated by each clinic">
+                {careModels.map((m) => (
+                  <FilterChip key={m} href={chipHref("care", m)} active={filters.care === m}>
+                    {CARE_MODEL_LABELS[m as CareModel]}
+                  </FilterChip>
+                ))}
+              </FilterRow>
+            )}
             {(filters.country || filters.technique || filters.care) && (
-              <Link href="/clinics" className="text-xs text-zinc-500 underline">
+              <Link href="/clinics" className="inline-block text-xs text-zinc-500 underline">
                 clear filters
               </Link>
             )}
@@ -157,6 +173,26 @@ export default async function ClinicsIndexPage({
           educational research, not reviews or medical advice.
         </p>
       </main>
+    </div>
+  );
+}
+
+function FilterRow({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  note?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="w-24 shrink-0 text-xs font-semibold tracking-wide text-zinc-400 uppercase">
+        {label}
+      </span>
+      {children}
+      {note && <span className="text-xs text-zinc-400">({note})</span>}
     </div>
   );
 }

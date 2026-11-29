@@ -75,6 +75,12 @@ export default function Home() {
               About
             </Link>
             <Link
+              href="/how-its-built"
+              className="hidden text-sm font-medium text-zinc-600 transition hover:text-zinc-900 sm:block"
+            >
+              How it&apos;s built
+            </Link>
+            <Link
               href="/assessment"
               className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:scale-[1.03] hover:bg-emerald-700 active:scale-95"
             >

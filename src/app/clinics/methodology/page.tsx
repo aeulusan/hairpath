@@ -1,3 +1,4 @@
+import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import Link from "next/link";
 
@@ -21,15 +22,15 @@ export default function MethodologyPage() {
         <h1 className="font-display text-4xl text-zinc-950">How our clinic research works</h1>
 
         <div className="mt-6 space-y-6 text-[15px] leading-relaxed text-zinc-700">
-          <section>
+          <Reveal><section>
             <h2 className="font-semibold text-zinc-900">What these pages are</h2>
             <p className="mt-1">
               Neutral summaries of publicly available discussion about hair transplant clinics —
               videos, news, and articles. Every claim is attributed and every source is linked. They
               are <strong>not</strong> reviews, rankings, endorsements, or medical advice.
             </p>
-          </section>
-          <section>
+          </section></Reveal>
+          <Reveal><section>
             <h2 className="font-semibold text-zinc-900">How summaries are made</h2>
             <p className="mt-1">
               A pipeline collects public sources on a recurring schedule and an AI model drafts a
@@ -38,8 +39,8 @@ export default function MethodologyPage() {
               sources or it is dropped. A human reviews every profile before it is published. When
               there isn&apos;t enough material, the page says so instead of stretching thin data.
             </p>
-          </section>
-          <section>
+          </section></Reveal>
+          <Reveal><section>
             <h2 className="font-semibold text-zinc-900">Money and independence</h2>
             <p className="mt-1">
               Some clinics pay {BRAND.name} for patient introductions. Those pages carry a
@@ -48,8 +49,8 @@ export default function MethodologyPage() {
               what a summary says — that policy has no exceptions, and if you ever catch us breaking
               it, we want to hear about it.
             </p>
-          </section>
-          <section>
+          </section></Reveal>
+          <Reveal><section>
             <h2 className="font-semibold text-zinc-900">Corrections and right of reply</h2>
             <p className="mt-1">
               Clinics can respond to their page at{" "}
@@ -59,7 +60,7 @@ export default function MethodologyPage() {
               ; responses are published verbatim. Correction requests are re-verified against
               sources and resolved within 7 days.
             </p>
-          </section>
+          </section></Reveal>
         </div>
       </main>
     </div>

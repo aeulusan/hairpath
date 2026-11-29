@@ -1,3 +1,4 @@
+import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import { getRequestByToken } from "@/lib/clinic-requests";
 import { getAssessment } from "@/lib/db";
@@ -39,7 +40,8 @@ export default async function IntroPage({
           to you. The introduction is free; the patient selected your clinic themselves.
         </p>
 
-        <section className="mt-6 rounded-2xl border border-zinc-200 p-5">
+        <Reveal>
+        <section className="mt-6 rounded-3xl border border-zinc-200 bg-white p-5">
           <h2 className="font-semibold text-zinc-900">Case summary</h2>
           <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-sm text-zinc-700">
             <span>Age band: {row.intake.ageBand}</span>
@@ -59,6 +61,7 @@ export default async function IntroPage({
             medical assessment governs.
           </p>
         </section>
+        </Reveal>
 
         {!accepted ? (
           <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">

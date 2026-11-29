@@ -1,3 +1,4 @@
+import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import Link from "next/link";
 
@@ -134,9 +135,11 @@ export default function HowItsBuiltPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-8 space-y-3 text-zinc-700">
-      <h2 className="text-xl font-semibold text-zinc-900">{title}</h2>
-      {children}
-    </section>
+    <Reveal>
+      <section className="mt-8 space-y-3 text-zinc-700">
+        <h2 className="text-xl font-semibold text-zinc-900">{title}</h2>
+        {children}
+      </section>
+    </Reveal>
   );
 }

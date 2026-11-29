@@ -1,5 +1,6 @@
 import ClinicPicker, { PickerClinic } from "@/components/ClinicPicker";
 import ResultView from "@/components/ResultView";
+import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import { matchCases, MatchedCase } from "@/lib/case-facts";
 import { listRequestedClinics } from "@/lib/clinic-requests";
@@ -85,6 +86,7 @@ export default async function ResultPage({
 
 function SimilarCases({ cases }: { cases: MatchedCase[] }) {
   return (
+    <Reveal>
     <section className="mt-10">
       <h2 className="text-xl font-semibold text-zinc-900">
         Documented public cases with similar estimates
@@ -96,7 +98,10 @@ function SimilarCases({ cases }: { cases: MatchedCase[] }) {
       </p>
       <ul className="mt-4 space-y-3">
         {cases.map((c) => (
-          <li key={c.source_id} className="rounded-2xl border border-zinc-200 p-4">
+          <li
+            key={c.source_id}
+            className="rounded-2xl border border-zinc-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-900/5"
+          >
             <a
               href={c.url}
               target="_blank"
@@ -127,5 +132,6 @@ function SimilarCases({ cases }: { cases: MatchedCase[] }) {
         than republish, and inclusion is not an endorsement of any clinic.
       </p>
     </section>
+    </Reveal>
   );
 }

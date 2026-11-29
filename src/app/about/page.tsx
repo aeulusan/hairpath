@@ -1,3 +1,4 @@
+import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import Link from "next/link";
 
@@ -27,7 +28,7 @@ export default function AboutPage() {
       <main className="mx-auto max-w-2xl px-6 py-8">
         <h1 className="font-display text-5xl text-zinc-950">About {BRAND.name}</h1>
 
-        <section className="mt-8 space-y-4 text-zinc-700">
+        <Reveal><section className="mt-8 space-y-4 text-zinc-700">
           <h2 className="text-xl font-semibold text-zinc-900">Our mission</h2>
           <p>
             Help people facing hair loss make an informed decision without sales pressure —
@@ -40,9 +41,9 @@ export default function AboutPage() {
             and neutral research into what public sources really say about clinics. Sometimes the
             honest answer is “medication first” or “you are not a good candidate.” We say so.
           </p>
-        </section>
+        </section></Reveal>
 
-        <section className="mt-8 space-y-4 text-zinc-700">
+        <Reveal><section className="mt-8 space-y-4 text-zinc-700">
           <h2 className="text-xl font-semibold text-zinc-900">An experiment, not (yet) a business</h2>
           <p>
             {BRAND.name} is currently a free, independent experiment in what AI-assisted,
@@ -51,9 +52,9 @@ export default function AboutPage() {
             plainly on every affected page, and compensation will never affect research summaries
             or assessment outcomes.
           </p>
-        </section>
+        </section></Reveal>
 
-        <section className="mt-8 space-y-4 text-zinc-700">
+        <Reveal><section className="mt-8 space-y-4 text-zinc-700">
           <h2 className="text-xl font-semibold text-zinc-900">How we use AI — and where it stops</h2>
           <p>
             We use AI openly, with a human accountable at every gate:
@@ -90,9 +91,9 @@ export default function AboutPage() {
             </Link>
             .
           </p>
-        </section>
+        </section></Reveal>
 
-        <section className="mt-8 space-y-4 text-zinc-700">
+        <Reveal><section className="mt-8 space-y-4 text-zinc-700">
           <h2 className="text-xl font-semibold text-zinc-900">Who is behind this — and our conflict of interest</h2>
           <p>
             {BRAND.name} is built by a small independent team. One thing you should know, because
@@ -106,9 +107,9 @@ export default function AboutPage() {
             </a>
             .
           </p>
-        </section>
+        </section></Reveal>
 
-        <section className="mt-8 space-y-4 text-zinc-700">
+        <Reveal><section className="mt-8 space-y-4 text-zinc-700">
           <h2 className="text-xl font-semibold text-zinc-900">Corrections, replies, and your data</h2>
           <ul className="list-disc space-y-2 pl-5">
             <li>
@@ -121,7 +122,7 @@ export default function AboutPage() {
               request deletion of your data at any time.
             </li>
           </ul>
-        </section>
+        </section></Reveal>
 
         <p className="mt-10 text-sm text-zinc-500">
           Questions, corrections, or skepticism:{" "}

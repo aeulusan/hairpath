@@ -1,3 +1,4 @@
+import { extractCaseFacts } from "@/lib/case-facts";
 import { generateProfile } from "@/lib/discover-analysis";
 import { listClinics, listSources, seedClinics } from "@/lib/discover-db";
 import { ingestClinic, ingestSacekimiBoard } from "@/lib/ingest";
@@ -28,9 +29,13 @@ export async function POST(req: Request) {
     const profile = await generateProfile(clinic, sources);
     results.push({ ...stats, sources: sources.length, profile: profile.status, profileError: profile.error });
   }
+  // Enrich new reddit/forum threads with structured case facts (for the
+  // similar-cases feature on assessment results).
+  const caseFacts = await extractCaseFacts();
+
   if (url.searchParams.get("redirect")) {
     const back = new URL(`/admin?token=${encodeURIComponent(expected)}`, req.url);
     return Response.redirect(back, 303);
   }
-  return NextResponse.json({ ran: results.length, sacekimi, results });
+  return NextResponse.json({ ran: results.length, sacekimi, caseFacts, results });
 }

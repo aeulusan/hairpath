@@ -1,5 +1,6 @@
 import ResultView from "@/components/ResultView";
 import { BRAND } from "@/config/brand";
+import { matchCases, MatchedCase } from "@/lib/case-facts";
 import { getAssessment } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,6 +15,16 @@ export default async function ResultPage({
   const { id } = await params;
   const row = getAssessment(id);
   if (!row) notFound();
+
+  // Similar public cases, matched on clinical attributes from the estimate —
+  // only for real (non-demo) results that produced a graft range or stage.
+  const similarCases =
+    row.ai_status === "ok" && row.ai_result
+      ? matchCases({
+          graftRange: row.ai_result.graftRange,
+          norwoodText: row.ai_result.norwood,
+        })
+      : [];
 
   return (
     <div className="min-h-screen">
@@ -30,7 +41,55 @@ export default async function ResultPage({
           result={row.ai_result}
           consentClinicSharing={row.consent_clinic_sharing}
         />
+        {similarCases.length > 0 && <SimilarCases cases={similarCases} />}
       </main>
     </div>
+  );
+}
+
+function SimilarCases({ cases }: { cases: MatchedCase[] }) {
+  return (
+    <section className="mt-10">
+      <h2 className="text-xl font-semibold text-zinc-900">
+        Documented public cases with similar estimates
+      </h2>
+      <p className="mt-1 text-sm text-zinc-500">
+        Real people documenting their own procedures on public forums, matched to your
+        estimate by graft count and stage — not predictions of your outcome. Every case is
+        different; links go to the original posts.
+      </p>
+      <ul className="mt-4 space-y-3">
+        {cases.map((c) => (
+          <li key={c.source_id} className="rounded-2xl border border-zinc-200 p-4">
+            <a
+              href={c.url}
+              target="_blank"
+              rel="nofollow noopener"
+              className="font-medium text-zinc-900 underline-offset-2 hover:underline"
+            >
+              {c.title}
+            </a>
+            <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-600">
+              {c.grafts != null && <span>{c.grafts.toLocaleString()} grafts</span>}
+              {c.norwood != null && <span>Norwood {c.norwood}</span>}
+              {c.technique && <span>{c.technique}</span>}
+              {c.followup_months != null && c.followup_months > 0 && (
+                <span>updates to {c.followup_months} months</span>
+              )}
+              <span className="text-zinc-400">
+                {c.author ?? c.kind} ·{" "}
+                <Link href={`/clinics/${c.clinic_slug}`} className="underline">
+                  {c.clinic_name}
+                </Link>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-zinc-400">
+        Shown for research only. These posts are from their original authors; we link rather
+        than republish, and inclusion is not an endorsement of any clinic.
+      </p>
+    </section>
   );
 }

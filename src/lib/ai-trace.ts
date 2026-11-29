@@ -6,7 +6,7 @@ import { getDb } from "./db";
 // (angle + byte size), never stored in traces: the originals already live in
 // the assessment row / on disk.
 
-export type AiCaller = "assessment" | "discover_profile";
+export type AiCaller = "assessment" | "discover_profile" | "case_extraction";
 
 export interface AiTraceRecord {
   caller: AiCaller;

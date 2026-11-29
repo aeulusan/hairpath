@@ -26,7 +26,13 @@
       ],
       "careModel": "surgeon_performed",
       "careModelSource": "clinic website (about page), Nov 2026",
-      "contactEmail": "info@ulusanclinic.com"
+      "contactEmail": "info@ulusanclinic.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/drsibelulusan/",
+        "youtube": "https://www.youtube.com/@DrSibelUlusan",
+        "facebook": "https://www.facebook.com/drsibelulusan/"
+      },
+      "address": "Manas Bulvari 72/B, Park Loca Sitesi, Bayrakli, Izmir"
     },
     {
       "slug": "smile-hair-clinic",
@@ -53,7 +59,15 @@
       ],
       "careModel": "surgeon_led_team",
       "careModelSource": "clinic homepage, Nov 2026",
-      "contactEmail": "info@smilehairclinic.com"
+      "contactEmail": "info@smilehairclinic.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/smilehairclinic/",
+        "youtube": "https://www.youtube.com/@SmileHairClinic",
+        "facebook": "https://www.facebook.com/smilehairclinic",
+        "tiktok": "https://www.tiktok.com/@smilehairclinic",
+        "x": "https://twitter.com/smilehairclinic"
+      },
+      "address": "Tatlısu, Alptekin Cd. No:15, 34774 Ümraniye/İstanbul, Türkiye"
     },
     {
       "slug": "cosmedica",
@@ -85,7 +99,15 @@
       ],
       "careModel": "surgeon_led_team",
       "careModelSource": "clinic website, Nov 2026",
-      "contactEmail": "info@cosmedica.com"
+      "contactEmail": "info@cosmedica.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/cosmedicaclinic/",
+        "youtube": "https://www.youtube.com/channel/UCnakoEDOgzORLAskpHjHplA",
+        "facebook": "https://www.facebook.com/cosmedicaclinic",
+        "tiktok": "https://www.tiktok.com/@cosmedicaclinic",
+        "x": "https://x.com/cosmedicaclinic"
+      },
+      "address": "Esentepe, Kore Şehitleri Cd. No:2/1, 34394 Şişli/İstanbul"
     },
     {
       "slug": "dr-serkan-aygin",
@@ -118,7 +140,14 @@
       ],
       "careModel": "surgeon_led_team",
       "careModelSource": "clinic website (about page), Nov 2026",
-      "contactEmail": "info@drserkanaygin.com"
+      "contactEmail": "info@drserkanaygin.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/drserkanaygin/",
+        "youtube": "https://www.youtube.com/user/DrSerkanAygin",
+        "facebook": "https://www.facebook.com/drserkanaygin/",
+        "x": "https://twitter.com/DrSerkanAygin"
+      },
+      "address": "Merkez Mh. İstiklal Sk. No:11/A Key Plaza Şişli, İstanbul, Turkey"
     },
     {
       "slug": "vera-clinic",
@@ -147,7 +176,14 @@
       ],
       "careModel": "surgeon_led_team",
       "careModelSource": "clinic homepage, Nov 2026",
-      "contactEmail": "info@veraclinic.net"
+      "contactEmail": "info@veraclinic.net",
+      "socials": {
+        "instagram": "https://www.instagram.com/veraclinic/",
+        "youtube": "https://www.youtube.com/c/VeraClinic",
+        "facebook": "https://www.facebook.com/VeraClinic.net/",
+        "x": "https://twitter.com/veraclinic"
+      },
+      "address": "Kordonboyu, Turgut Özal Blv. No: 47, 34860 Kartal/İstanbul"
     },
     {
       "slug": "asmed",
@@ -177,7 +213,14 @@
         "Korean"
       ],
       "careModel": "surgeon_led_team",
-      "careModelSource": "clinic website (What We Do page), Nov 2026"
+      "careModelSource": "clinic website (What We Do page), Nov 2026",
+      "socials": {
+        "instagram": "https://www.instagram.com/asmedhairtransplant/",
+        "youtube": "https://www.youtube.com/asmedfue",
+        "facebook": "https://www.facebook.com/asmedhair",
+        "x": "https://twitter.com/asmed_hair"
+      },
+      "address": "Atatürk Mah. Sedef Caddesi No: 1/1, Ataşehir - İstanbul, Turkey"
     },
     {
       "slug": "hlc-hairline-clinic",
@@ -202,7 +245,12 @@
       ],
       "careModel": "surgeon_performed",
       "careModelSource": "clinic homepage, Nov 2026",
-      "contactEmail": "info@fue-hlc.com"
+      "contactEmail": "info@fue-hlc.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/hlc_clinic/",
+        "youtube": "https://www.youtube.com/FueHairTransplant"
+      },
+      "address": "Kazım Özalp Mah., Uğur Mumcu Caddesi No: 6, G.O.P. Çankaya – Ankara, Turkey"
     },
     {
       "slug": "eugenix",
@@ -223,7 +271,14 @@
       ],
       "careModel": "surgeon_led_team",
       "careModelSource": "clinic website (about page), Nov 2026",
-      "contactEmail": "info@eugenix.in"
+      "contactEmail": "info@eugenix.in",
+      "socials": {
+        "instagram": "https://www.instagram.com/eugenixhairsciences/",
+        "youtube": "https://www.youtube.com/c/eugenixhairsciencesofficial",
+        "facebook": "https://www.facebook.com/eugenixhairsciences/",
+        "x": "https://twitter.com/EugenixHair"
+      },
+      "address": "934 & 935P, Sector 51, Gurugram, Haryana 122018, India (flagship centre)"
     },
     {
       "slug": "hasson-and-wong",
@@ -244,7 +299,14 @@
       ],
       "careModel": "surgeon_led_team",
       "careModelSource": "clinic website (surgical team page), Nov 2026",
-      "contactEmail": "info@hassonandwong.com"
+      "contactEmail": "info@hassonandwong.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/hassonandwong/",
+        "youtube": "https://www.youtube.com/user/tomzilla1/",
+        "facebook": "https://www.facebook.com/hairtransplantclinic",
+        "x": "https://twitter.com/hassonwong"
+      },
+      "address": "Suite 600 - 1001 West Broadway, Vancouver, BC, Canada V6H 4B1"
     },
     {
       "slug": "bosley",
@@ -261,7 +323,13 @@
         "English",
         "Spanish"
       ],
-      "contactEmail": "customerservice@bosley.com"
+      "contactEmail": "customerservice@bosley.com",
+      "socials": {
+        "instagram": "https://www.instagram.com/bosleymedical/",
+        "youtube": "https://www.youtube.com/user/BosleyMedical",
+        "facebook": "https://www.facebook.com/BosleyMedical/"
+      },
+      "address": "9100 Wilshire Blvd, East Tower Penthouse, Beverly Hills, CA 90212, USA (corporate office; multi-location chain)"
     }
   ]
 }

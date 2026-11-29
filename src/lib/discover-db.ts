@@ -18,6 +18,10 @@ export type CareModel =
   | "technician_performed"
   | "unstated";
 
+export type ClinicSocials = Partial<
+  Record<"instagram" | "youtube" | "facebook" | "tiktok" | "x", string>
+>;
+
 export interface Clinic {
   id: number;
   slug: string;
@@ -29,6 +33,8 @@ export interface Clinic {
   founder_affiliated: boolean;
   website: string | null;
   contact_email: string | null; // public business contact, for introductions
+  socials: ClinicSocials; // only profiles the clinic's own site links to
+  address: string | null; // as published by the clinic
   founded_year: number | null;
   techniques: string[]; // e.g. ["FUE", "DHI"] — factual, from the clinic's site
   languages: string[];
@@ -79,6 +85,8 @@ interface RawClinic {
   founder_affiliated: number;
   website: string | null;
   contact_email: string | null;
+  socials: string | null;
+  address: string | null;
   founded_year: number | null;
   techniques: string | null;
   languages: string | null;
@@ -96,6 +104,16 @@ function parseList(json: string | null): string[] {
   }
 }
 
+function parseSocials(json: string | null): ClinicSocials {
+  if (!json) return {};
+  try {
+    const v = JSON.parse(json);
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as ClinicSocials) : {};
+  } catch {
+    return {};
+  }
+}
+
 function toClinic(r: RawClinic): Clinic {
   return {
     ...r,
@@ -105,6 +123,7 @@ function toClinic(r: RawClinic): Clinic {
     techniques: parseList(r.techniques),
     languages: parseList(r.languages),
     care_model: (r.care_model as CareModel) || "unstated",
+    socials: parseSocials(r.socials),
   };
 }
 
@@ -113,6 +132,8 @@ export async function seedClinics(): Promise<void> {
     const extra = c as Partial<{
       website: string;
       contactEmail: string;
+      socials: ClinicSocials;
+      address: string;
       foundedYear: number;
       techniques: string[];
       languages: string[];
@@ -121,11 +142,12 @@ export async function seedClinics(): Promise<void> {
     }>;
     await query(
       `INSERT INTO clinics (slug, name, city, country, founder_affiliated, website, contact_email,
-         founded_year, techniques, languages, care_model, care_model_source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         socials, address, founded_year, techniques, languages, care_model, care_model_source)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        ON CONFLICT (slug) DO UPDATE SET name=excluded.name, city=excluded.city,
          country=excluded.country, founder_affiliated=excluded.founder_affiliated,
          website=excluded.website, contact_email=excluded.contact_email,
+         socials=excluded.socials, address=excluded.address,
          founded_year=excluded.founded_year,
          techniques=excluded.techniques, languages=excluded.languages,
          care_model=excluded.care_model, care_model_source=excluded.care_model_source`,
@@ -137,6 +159,8 @@ export async function seedClinics(): Promise<void> {
         "founderAffiliated" in c && c.founderAffiliated ? 1 : 0,
         extra.website ?? null,
         extra.contactEmail ?? null,
+        extra.socials && Object.keys(extra.socials).length ? JSON.stringify(extra.socials) : null,
+        extra.address ?? null,
         extra.foundedYear ?? null,
         extra.techniques?.length ? JSON.stringify(extra.techniques) : null,
         extra.languages?.length ? JSON.stringify(extra.languages) : null,

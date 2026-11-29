@@ -1,5 +1,5 @@
 import { BRAND } from "@/config/brand";
-import { clinicCaseSummary } from "@/lib/case-facts";
+import { clinicCaseSummary, listClinicCases } from "@/lib/case-facts";
 import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
 import {
   getClinicBySlug,
@@ -42,11 +42,12 @@ export default async function ClinicPage({
   const clinic = await getClinicBySlug(slug);
   if (!clinic) notFound();
 
-  const [profile, sources, months, caseSummary] = await Promise.all([
+  const [profile, sources, months, caseSummary, caseLinks] = await Promise.all([
     getProfile(clinic.id),
     listSources(clinic.id),
     mentionsByMonth(clinic.id),
     clinicCaseSummary(clinic.id),
+    listClinicCases(clinic.id),
   ]);
   const isAdminPreview =
     !!process.env.ADMIN_TOKEN && preview_token === process.env.ADMIN_TOKEN;
@@ -105,6 +106,22 @@ export default async function ClinicPage({
                 </span>
               </span>
             )}
+          </div>
+        )}
+        {(clinic.address || Object.keys(clinic.socials).length > 0) && (
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-500">
+            {clinic.address && <span>{clinic.address}</span>}
+            {Object.entries(clinic.socials).map(([network, url]) => (
+              <a
+                key={network}
+                href={url}
+                target="_blank"
+                rel="nofollow noopener"
+                className="text-emerald-700 underline capitalize"
+              >
+                {network === "x" ? "X" : network}
+              </a>
+            ))}
           </div>
         )}
         {clinic.partner && (
@@ -225,6 +242,46 @@ export default async function ClinicPage({
               representative sample (people who post publicly skew toward larger procedures and
               strong opinions), and not verified by us.
             </p>
+          </section>
+        )}
+
+        {/* 2c. Patient-documented case threads (links out, attributed) */}
+        {caseLinks.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-xl font-semibold text-zinc-900">
+              Patient-documented cases ({caseLinks.length})
+            </h2>
+            <p className="mt-1 text-sm text-zinc-500">
+              Public forum and Reddit threads where patients documented their own procedure at
+              this clinic. Links go to the original posts; we don&apos;t verify the cases.
+            </p>
+            <ul className="mt-3 space-y-2">
+              {caseLinks.map((c) => (
+                <li key={c.source_id} className="text-sm">
+                  <span className="mr-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-500">
+                    {c.kind}
+                  </span>
+                  <a
+                    href={c.url}
+                    target="_blank"
+                    rel="nofollow noopener"
+                    className="text-zinc-700 underline hover:text-zinc-900"
+                  >
+                    {c.title}
+                  </a>
+                  <span className="ml-2 text-xs text-zinc-400">
+                    {[
+                      c.grafts != null ? `${c.grafts.toLocaleString()} grafts` : null,
+                      c.followup_months ? `${c.followup_months} mo follow-up` : null,
+                      c.technique,
+                      c.author,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

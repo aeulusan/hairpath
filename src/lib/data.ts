@@ -62,6 +62,8 @@ function ddl(idGen: string, big: string): string[] {
       founder_affiliated INTEGER NOT NULL DEFAULT 0,
       website TEXT,
       contact_email TEXT,
+      socials TEXT,
+      address TEXT,
       founded_year INTEGER,
       techniques TEXT,
       languages TEXT,
@@ -176,6 +178,8 @@ async function initSqlite(): Promise<Driver> {
   addColumn("clinics", "care_model", "care_model TEXT NOT NULL DEFAULT 'unstated'");
   addColumn("clinics", "care_model_source", "care_model_source TEXT");
   addColumn("clinics", "contact_email", "contact_email TEXT");
+  addColumn("clinics", "socials", "socials TEXT");
+  addColumn("clinics", "address", "address TEXT");
   addColumn("clinic_requests", "status", "status TEXT NOT NULL DEFAULT 'requested'");
   addColumn("clinic_requests", "accept_token", "accept_token TEXT");
   addColumn("clinic_requests", "notified_at", "notified_at INTEGER");
@@ -219,6 +223,8 @@ async function initPostgres(): Promise<Driver> {
   // Post-ship column additions (Postgres supports IF NOT EXISTS directly).
   for (const stmt of [
     `ALTER TABLE clinics ADD COLUMN IF NOT EXISTS contact_email TEXT`,
+    `ALTER TABLE clinics ADD COLUMN IF NOT EXISTS socials TEXT`,
+    `ALTER TABLE clinics ADD COLUMN IF NOT EXISTS address TEXT`,
     `ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'requested'`,
     `ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS accept_token TEXT`,
     `ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS notified_at BIGINT`,

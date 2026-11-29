@@ -280,6 +280,32 @@ export async function clinicCaseSummary(clinicId: number): Promise<ClinicCaseSum
   };
 }
 
+export interface ClinicCaseLink {
+  source_id: number;
+  title: string;
+  url: string;
+  author: string | null;
+  kind: string;
+  published_at: string | null;
+  grafts: number | null;
+  followup_months: number | null;
+  technique: string | null;
+}
+
+/** Patient-documented case threads for one clinic, most-documented first. */
+export async function listClinicCases(clinicId: number, limit = 15): Promise<ClinicCaseLink[]> {
+  return query<ClinicCaseLink>(
+    `SELECT f.source_id, s.title, s.url, s.author, s.kind, s.published_at,
+            f.grafts, f.followup_months, f.technique
+     FROM case_facts f
+     JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+     WHERE f.clinic_id = $1 AND f.is_case = 1
+     ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST, s.published_at DESC NULLS LAST
+     LIMIT $2`,
+    [clinicId, limit],
+  );
+}
+
 /**
  * Attribute match: graft estimate within ±35% of the case's count, with a
  * Norwood-agreement and follow-up-length bonus. Returns best-first.

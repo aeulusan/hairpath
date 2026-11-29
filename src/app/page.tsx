@@ -271,28 +271,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="mx-auto mt-10 max-w-6xl border-t border-zinc-200 px-6 py-8 text-xs leading-relaxed text-zinc-500">
-        <p>
-          {BRAND.name} provides educational information only — not medical
-          advice, diagnosis, or treatment. Estimates are preliminary and must be
-          confirmed by a licensed physician. Partner clinics may compensate{" "}
-          {BRAND.name} for introductions; verification standards are applied
-          independently of compensation.
-        </p>
-        <p className="mt-2">
-          <Link href="/about" className="underline">
-            About this project
-          </Link>{" "}
-          ·{" "}
-          <Link href="/how-its-built" className="underline">
-            How it&apos;s built
-          </Link>{" "}
-          ·{" "}
-          <Link href="/clinics/methodology" className="underline">
-            Methodology
-          </Link>
-        </p>
-      </footer>
+      {/* Global SiteFooter (root layout) carries the disclaimer + links. */}
     </div>
   );
 }

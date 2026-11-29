@@ -1,3 +1,4 @@
+import SiteFooter from "@/components/SiteFooter";
 import { BRAND } from "@/config/brand";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
@@ -37,6 +38,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} bg-[#fafaf8] text-zinc-900 antialiased`}
       >
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

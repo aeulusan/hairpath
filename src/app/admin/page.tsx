@@ -89,8 +89,15 @@ export default async function AdminPage({
 
             {(requested.get(row.id) ?? []).length > 0 && (
               <p className="mt-2 rounded-lg bg-violet-50 px-3 py-2 text-sm font-medium text-violet-900">
-                Patient requested introductions to: {requested.get(row.id)!.join(", ")} — forward
-                to these clinics only.
+                Introductions:{" "}
+                {requested
+                  .get(row.id)!
+                  .map((r) => `${r.name} (${r.status})`)
+                  .join(", ")}
+                {" — "}
+                {requested.get(row.id)!.some((r) => r.status === "requested")
+                  ? "clinics marked 'requested' have no contact email on file; forward manually."
+                  : "notified clinics see details only after accepting."}
               </p>
             )}
 

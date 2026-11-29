@@ -60,10 +60,10 @@ export default function ClinicPicker({
       <section className="mt-10 rounded-3xl border border-emerald-200 bg-emerald-50 p-6">
         <h2 className="text-lg font-semibold text-zinc-900">Introduction requested</h2>
         <p className="mt-1.5 text-sm text-zinc-700">
-          We&apos;ll share your case summary and photos with{" "}
-          <span className="font-medium">{requestedNames.join(", ")}</span> after a human review,
-          and the clinic will contact you directly at the email you provided. You can withdraw
-          this at any time by emailing us.
+          <span className="font-medium">{requestedNames.join(", ")}</span> will receive an
+          anonymous summary of your case (no name, no contact details, no photos). Only if a
+          clinic accepts the introduction does it see your photos and contact details — then it
+          will reach out directly. You can withdraw at any time by emailing us.
         </p>
       </section>
     );
@@ -75,10 +75,10 @@ export default function ClinicPicker({
         Want a doctor&apos;s review? You choose who sees your case.
       </h2>
       <p className="mt-1 text-sm text-zinc-500">
-        Pick up to 5 clinics and we&apos;ll introduce your case — summary and photos — to those
-        clinics only, after a human review on our side. Nothing is shared with anyone you
-        don&apos;t pick. Read each clinic&apos;s research page first; that&apos;s what it&apos;s
-        for.
+        Pick up to 5 clinics. Each receives an anonymous summary first — your photos and
+        contact details are shared only with clinics that accept your introduction. Nothing is
+        shared with anyone you don&apos;t pick. Read each clinic&apos;s research page first;
+        that&apos;s what it&apos;s for.
       </p>
       <ul className="mt-4 space-y-2">
         {clinics.map((c) => (

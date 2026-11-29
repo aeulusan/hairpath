@@ -28,6 +28,7 @@ export interface Clinic {
   partner: boolean;
   founder_affiliated: boolean;
   website: string | null;
+  contact_email: string | null; // public business contact, for introductions
   founded_year: number | null;
   techniques: string[]; // e.g. ["FUE", "DHI"] — factual, from the clinic's site
   languages: string[];
@@ -77,6 +78,7 @@ interface RawClinic {
   partner: number;
   founder_affiliated: number;
   website: string | null;
+  contact_email: string | null;
   founded_year: number | null;
   techniques: string | null;
   languages: string | null;
@@ -110,6 +112,7 @@ export async function seedClinics(): Promise<void> {
   for (const c of seedData.clinics) {
     const extra = c as Partial<{
       website: string;
+      contactEmail: string;
       foundedYear: number;
       techniques: string[];
       languages: string[];
@@ -117,12 +120,13 @@ export async function seedClinics(): Promise<void> {
       careModelSource: string;
     }>;
     await query(
-      `INSERT INTO clinics (slug, name, city, country, founder_affiliated, website,
+      `INSERT INTO clinics (slug, name, city, country, founder_affiliated, website, contact_email,
          founded_year, techniques, languages, care_model, care_model_source)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (slug) DO UPDATE SET name=excluded.name, city=excluded.city,
          country=excluded.country, founder_affiliated=excluded.founder_affiliated,
-         website=excluded.website, founded_year=excluded.founded_year,
+         website=excluded.website, contact_email=excluded.contact_email,
+         founded_year=excluded.founded_year,
          techniques=excluded.techniques, languages=excluded.languages,
          care_model=excluded.care_model, care_model_source=excluded.care_model_source`,
       [
@@ -132,6 +136,7 @@ export async function seedClinics(): Promise<void> {
         c.country ?? null,
         "founderAffiliated" in c && c.founderAffiliated ? 1 : 0,
         extra.website ?? null,
+        extra.contactEmail ?? null,
         extra.foundedYear ?? null,
         extra.techniques?.length ? JSON.stringify(extra.techniques) : null,
         extra.languages?.length ? JSON.stringify(extra.languages) : null,

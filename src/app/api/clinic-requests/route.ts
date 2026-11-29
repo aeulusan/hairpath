@@ -42,6 +42,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No valid clinics selected" }, { status: 400 });
   }
 
-  const added = await addClinicRequests(assessmentId, ids);
-  return NextResponse.json({ requested: added });
+  const { added, notified } = await addClinicRequests(assessmentId, ids);
+  return NextResponse.json({ requested: added, notified });
 }

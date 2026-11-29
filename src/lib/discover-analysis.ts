@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { recordAiTrace } from "./ai-trace";
 import { Clinic, ClinicSource, ProfileTheme, saveProfile } from "./discover-db";
 
-const PROMPT_VERSION = "v1";
+const PROMPT_VERSION = "v2"; // v2: care-model discussion theme (2+ sources)
 const DEFAULT_MODEL = "claude-opus-5-5";
 
 // Defamation posture, enforced in the prompt (see docs/discover-v1-spec.md §5):
@@ -17,6 +17,7 @@ Hard rules:
 - A negative theme requires at least 2 independent sources; otherwise omit it.
 - If there are fewer than 3 usable sources, return a single theme named "Limited public discussion" saying there is not yet enough material to summarize, and confidence "low".
 - Ignore sources that appear to be about a different business with a similar name.
+- If two or more independent sources discuss who actually performs the surgery (doctor vs. technicians), include a theme on it, with quotes — attributed like everything else, never resolved into your own conclusion. Fewer than two: omit the topic entirely.
 - Plain language a layperson understands. No marketing tone in either direction.
 - Always report the profile by calling the report_profile tool; never answer in plain text.`;
 

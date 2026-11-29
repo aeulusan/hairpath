@@ -1,3 +1,4 @@
+import { requestsByAssessment } from "@/lib/clinic-requests";
 import { listAssessments } from "@/lib/db";
 import { getProfile, listClinics, listSources, seedClinics } from "@/lib/discover-db";
 import { LEAD_STATUSES } from "@/lib/types";
@@ -36,6 +37,7 @@ export default async function AdminPage({
   }
 
   const rows = await listAssessments();
+  const requested = await requestsByAssessment();
 
   return (
     <Shell>
@@ -84,6 +86,13 @@ export default async function AdminPage({
                   : "No clinic-sharing consent — do not forward"}
               </span>
             </div>
+
+            {(requested.get(row.id) ?? []).length > 0 && (
+              <p className="mt-2 rounded-lg bg-violet-50 px-3 py-2 text-sm font-medium text-violet-900">
+                Patient requested introductions to: {requested.get(row.id)!.join(", ")} — forward
+                to these clinics only.
+              </p>
+            )}
 
             {row.ai_result ? (
               <p className="mt-2 text-sm text-zinc-700">

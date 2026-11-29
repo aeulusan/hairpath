@@ -1,7 +1,10 @@
+import ClinicPicker, { PickerClinic } from "@/components/ClinicPicker";
 import ResultView from "@/components/ResultView";
 import { BRAND } from "@/config/brand";
 import { matchCases, MatchedCase } from "@/lib/case-facts";
+import { listRequestedClinics } from "@/lib/clinic-requests";
 import { getAssessment } from "@/lib/db";
+import { getProfile, listClinics } from "@/lib/discover-db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -26,6 +29,32 @@ export default async function ResultPage({
         })
       : [];
 
+  // Patient-chosen introductions: offered ONLY to candidate outcomes. People
+  // we told "medication first" or "not suitable" see no clinic picker — the
+  // honesty holds in the conversion step too.
+  const candidacy = row.ai_result?.candidacy;
+  const isCandidate =
+    row.ai_status === "ok" &&
+    (candidacy === "good_candidate" || candidacy === "possible_candidate");
+  let pickerClinics: PickerClinic[] = [];
+  let alreadyRequested: string[] = [];
+  if (isCandidate) {
+    const clinics = await listClinics();
+    pickerClinics = (
+      await Promise.all(
+        clinics.map(async (c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          location: [c.city, c.country].filter(Boolean).join(", "),
+          verified: c.verification_status === "verified_partner",
+          hasResearch: (await getProfile(c.id))?.review_status === "approved",
+        })),
+      )
+    ).sort((a, b) => Number(b.verified) - Number(a.verified) || a.name.localeCompare(b.name));
+    alreadyRequested = await listRequestedClinics(id);
+  }
+
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
@@ -42,6 +71,13 @@ export default async function ResultPage({
           consentClinicSharing={row.consent_clinic_sharing}
         />
         {similarCases.length > 0 && <SimilarCases cases={similarCases} />}
+        {isCandidate && pickerClinics.length > 0 && (
+          <ClinicPicker
+            assessmentId={id}
+            clinics={pickerClinics}
+            alreadyRequested={alreadyRequested}
+          />
+        )}
       </main>
     </div>
   );

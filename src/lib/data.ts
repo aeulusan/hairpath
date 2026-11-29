@@ -117,6 +117,13 @@ function ddl(idGen: string, big: string): string[] {
       error TEXT
     )`,
     `CREATE INDEX IF NOT EXISTS idx_ai_traces_created ON ai_traces(created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS clinic_requests (
+      id ${idGen},
+      assessment_id TEXT NOT NULL REFERENCES assessments(id),
+      clinic_id INTEGER NOT NULL REFERENCES clinics(id),
+      created_at ${big} NOT NULL,
+      UNIQUE(assessment_id, clinic_id)
+    )`,
     `CREATE TABLE IF NOT EXISTS rate_events (
       id ${idGen},
       bucket TEXT NOT NULL,

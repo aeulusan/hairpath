@@ -23,6 +23,23 @@ const FORUM_SITES = [
   "hairlosstalk.com",
 ];
 
+// Per-clinic author blocklist from the seed file: cheap entity-resolution for
+// name collisions (e.g. an unrelated "Medical Hair" chain in Argentina).
+const blockAuthorsBySlug = new Map(
+  seedData.clinics.map((c) => [
+    c.slug,
+    ("blockAuthors" in c ? (c.blockAuthors as string[]) : []).map((a) => a.toLowerCase()),
+  ]),
+);
+
+function isBlockedAuthor(clinic: Clinic, author: string | null | undefined): boolean {
+  if (!author) return false;
+  const blocked = blockAuthorsBySlug.get(clinic.slug);
+  if (!blocked?.length) return false;
+  const a = author.toLowerCase();
+  return blocked.some((b) => a.includes(b));
+}
+
 function stripHtml(s: string): string {
   return s
     .replace(/<[^>]+>/g, " ")
@@ -67,6 +84,7 @@ async function ingestNews(clinic: Clinic, term: string): Promise<number> {
     if (!title || !link) continue;
     const pubDate = tag(item, "pubDate");
     const publishedAt = pubDate ? new Date(pubDate).toISOString() : null;
+    if (isBlockedAuthor(clinic, tag(item, "source"))) continue;
     const id = upsertSource({
       clinicId: clinic.id,
       kind: "news",
@@ -96,6 +114,7 @@ async function ingestYouTube(clinic: Clinic, term: string): Promise<number> {
   };
   let added = 0;
   for (const item of data.items ?? []) {
+    if (isBlockedAuthor(clinic, item.snippet.channelTitle)) continue;
     const id = upsertSource({
       clinicId: clinic.id,
       kind: "youtube",
@@ -137,9 +156,52 @@ async function getRedditToken(): Promise<string | null> {
   return redditToken.token;
 }
 
+// Brave web search helper (licensed index; also covers reddit.com pages).
+async function braveSearch(
+  query: string,
+): Promise<{ url: string; title: string; description?: string; page_age?: string }[]> {
+  const key = process.env.BRAVE_SEARCH_API_KEY;
+  if (!key) return [];
+  const res = await fetch(
+    `https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=20`,
+    {
+      headers: { "X-Subscription-Token": key, Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+    },
+  );
+  if (!res.ok) throw new Error(`brave ${res.status}`);
+  const data = (await res.json()) as {
+    web?: { results?: { url: string; title: string; description?: string; page_age?: string }[] };
+  };
+  return data.web?.results ?? [];
+}
+
+// Reddit's public API program closed (Nov 2026: all apps must move to their
+// Developer Platform, which doesn't fit external readers). Fallback: Reddit
+// pages via Brave's licensed index. The OAuth path below stays for the case
+// we ever get Developer Platform / licensed access.
+async function ingestRedditViaBrave(clinic: Clinic, term: string): Promise<number> {
+  let added = 0;
+  for (const r of await braveSearch(`"${term}" site:reddit.com`)) {
+    const sub = r.url.match(/reddit\.com\/(r\/[^/]+)/)?.[1];
+    if (!sub || isBlockedAuthor(clinic, sub)) continue;
+    const id = upsertSource({
+      clinicId: clinic.id,
+      kind: "reddit",
+      url: r.url,
+      title: stripHtml(r.title),
+      author: sub,
+      publishedAt: r.page_age ? new Date(r.page_age).toISOString() : null,
+      rawExcerpt: r.description ? stripHtml(r.description) : null,
+    });
+    if (id !== null) added++;
+  }
+  return added;
+}
+
 async function ingestReddit(clinic: Clinic, term: string): Promise<number> {
   const token = await getRedditToken();
-  if (!token) return 0;
+  if (!token) return ingestRedditViaBrave(clinic, term);
   const q = encodeURIComponent(`"${term}"`);
   const url = `https://oauth.reddit.com/search?q=${q}&sort=relevance&t=all&limit=25`;
   const res = await fetch(url, {
@@ -181,20 +243,9 @@ async function ingestReddit(clinic: Clinic, term: string): Promise<number> {
 
 // Forum threads via Brave Search API, restricted to known hair-loss forums.
 async function ingestForums(clinic: Clinic, term: string): Promise<number> {
-  const key = process.env.BRAVE_SEARCH_API_KEY;
-  if (!key) return 0;
   const sites = FORUM_SITES.map((s) => `site:${s}`).join(" OR ");
-  const q = encodeURIComponent(`"${term}" (${sites})`);
-  const res = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${q}&count=20`, {
-    headers: { "X-Subscription-Token": key, Accept: "application/json" },
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`brave ${res.status}`);
-  const data = (await res.json()) as {
-    web?: { results?: { url: string; title: string; description?: string; page_age?: string }[] };
-  };
   let added = 0;
-  for (const r of data.web?.results ?? []) {
+  for (const r of await braveSearch(`"${term}" (${sites})`)) {
     if (!FORUM_SITES.some((s) => r.url.includes(s))) continue;
     const id = upsertSource({
       clinicId: clinic.id,

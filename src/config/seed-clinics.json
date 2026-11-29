@@ -1,7 +1,7 @@
 {
   "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess.",
   "clinics": [
-    { "slug": "ulusan-clinic", "name": "Dr Ulusan Clinic | medicalhair", "city": null, "country": "Turkey", "founderAffiliated": true, "aliases": ["Sibel Ulusan", "Ulusan"] },
+    { "slug": "ulusan-clinic", "name": "Dr Ulusan Clinic | medicalhair", "city": null, "country": "Turkey", "founderAffiliated": true, "aliases": ["Sibel Ulusan", "Ulusan"], "blockAuthors": ["Medicina e implante", "Medical Hair España"] },
     { "slug": "smile-hair-clinic", "name": "Smile Hair Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Smile Hair"] },
     { "slug": "cosmedica", "name": "Cosmedica Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Cosmedica", "Levent Acar"] },
     { "slug": "dr-serkan-aygin", "name": "Dr. Serkan Aygin Clinic", "city": "Istanbul", "country": "Turkey", "aliases": ["Serkan Aygın", "Serkan Aygin"] },

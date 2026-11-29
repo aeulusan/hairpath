@@ -267,6 +267,19 @@ export default function Home() {
           {BRAND.name} for introductions; verification standards are applied
           independently of compensation.
         </p>
+        <p className="mt-2">
+          <Link href="/about" className="underline">
+            About this project
+          </Link>{" "}
+          ·{" "}
+          <Link href="/how-its-built" className="underline">
+            How it&apos;s built
+          </Link>{" "}
+          ·{" "}
+          <Link href="/clinics/methodology" className="underline">
+            Methodology
+          </Link>
+        </p>
       </footer>
     </div>
   );

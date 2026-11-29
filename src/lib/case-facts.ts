@@ -251,6 +251,52 @@ export function parseNorwoodNumerals(text: string | null | undefined): number[] 
   return out.filter((n) => n >= 1 && n <= 7);
 }
 
+export interface ClinicCaseSummary {
+  caseCount: number;
+  graftMin: number | null;
+  graftMax: number | null;
+  graftMedian: number | null;
+  techniques: string[];
+  longestFollowupMonths: number | null;
+}
+
+// Below this many documented cases, aggregates are suppressed: one outlier
+// thread must not masquerade as a clinic statistic.
+const MIN_CASES_FOR_SUMMARY = 5;
+
+/**
+ * Aggregates over documented public patient cases for one clinic. Statements
+ * about OUR corpus ("cases we collected report…"), never about the clinic —
+ * the UI pairs this with a selection-bias disclosure.
+ */
+export function clinicCaseSummary(clinicId: number): ClinicCaseSummary | null {
+  const rows = db()
+    .prepare(
+      `SELECT f.grafts, f.followup_months, f.technique
+       FROM case_facts f
+       JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+       WHERE f.clinic_id = ? AND f.is_case = 1`,
+    )
+    .all(clinicId) as { grafts: number | null; followup_months: number | null; technique: string | null }[];
+  if (rows.length < MIN_CASES_FOR_SUMMARY) return null;
+
+  const grafts = rows
+    .map((r) => r.grafts)
+    .filter((g): g is number => g != null)
+    .sort((a, b) => a - b);
+  const followups = rows
+    .map((r) => r.followup_months)
+    .filter((m): m is number => m != null && m > 0);
+  return {
+    caseCount: rows.length,
+    graftMin: grafts[0] ?? null,
+    graftMax: grafts[grafts.length - 1] ?? null,
+    graftMedian: grafts.length >= 3 ? grafts[Math.floor(grafts.length / 2)] : null,
+    techniques: [...new Set(rows.map((r) => r.technique).filter((t): t is string => !!t))].sort(),
+    longestFollowupMonths: followups.length > 0 ? Math.max(...followups) : null,
+  };
+}
+
 /**
  * Attribute match: graft estimate within ±35% of the case's count, with a
  * Norwood-agreement and follow-up-length bonus. Returns best-first.

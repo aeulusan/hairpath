@@ -1,4 +1,5 @@
 import { BRAND } from "@/config/brand";
+import { clinicCaseSummary } from "@/lib/case-facts";
 import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
 import {
   getClinicBySlug,
@@ -44,6 +45,7 @@ export default async function ClinicPage({
   const profile = getProfile(clinic.id);
   const sources = listSources(clinic.id);
   const months = mentionsByMonth(clinic.id);
+  const caseSummary = clinicCaseSummary(clinic.id);
   const isAdminPreview =
     !!process.env.ADMIN_TOKEN && preview_token === process.env.ADMIN_TOKEN;
   const showProfile = profile && (profile.review_status === "approved" || isAdminPreview);
@@ -180,6 +182,50 @@ export default async function ClinicPage({
           )}
         </section>
 
+        {/* 2b. Documented patient cases (quantitative; corpus facts only) */}
+        {caseSummary && (
+          <section className="mt-8">
+            <h2 className="text-xl font-semibold text-zinc-900">
+              From documented patient cases
+            </h2>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <StatCard label="Documented cases" value={String(caseSummary.caseCount)} />
+              {caseSummary.graftMin != null && caseSummary.graftMax != null && (
+                <StatCard
+                  label="Reported graft counts"
+                  value={
+                    caseSummary.graftMin === caseSummary.graftMax
+                      ? caseSummary.graftMin.toLocaleString()
+                      : `${caseSummary.graftMin.toLocaleString()}–${caseSummary.graftMax.toLocaleString()}`
+                  }
+                />
+              )}
+              {caseSummary.graftMedian != null && (
+                <StatCard
+                  label="Typical (median)"
+                  value={`~${caseSummary.graftMedian.toLocaleString()}`}
+                />
+              )}
+              {caseSummary.longestFollowupMonths != null && (
+                <StatCard
+                  label="Longest follow-up"
+                  value={`${caseSummary.longestFollowupMonths} months`}
+                />
+              )}
+            </div>
+            {caseSummary.techniques.length > 0 && (
+              <p className="mt-2 text-sm text-zinc-600">
+                Techniques mentioned in these posts: {caseSummary.techniques.join(", ")}
+              </p>
+            )}
+            <p className="mt-2 text-xs text-zinc-400">
+              Counted from public posts where patients documented their own procedure — not a
+              representative sample (people who post publicly skew toward larger procedures and
+              strong opinions), and not verified by us.
+            </p>
+          </section>
+        )}
+
         {/* 3. Discussion volume */}
         {months.length > 1 && (
           <section className="mt-8">
@@ -265,6 +311,15 @@ export default async function ClinicPage({
           .
         </p>
       </main>
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-zinc-200 p-4">
+      <p className="text-lg font-semibold text-zinc-900">{value}</p>
+      <p className="mt-0.5 text-xs text-zinc-500">{label}</p>
     </div>
   );
 }

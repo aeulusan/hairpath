@@ -4,6 +4,13 @@
 
 🌐 [hairpath.io](https://hairpath.io) · [How it's built](https://hairpath.io/how-its-built) · [Methodology](https://hairpath.io/clinics/methodology)
 
+![Next.js 15](https://img.shields.io/badge/Next.js_15-black?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![Claude API](https://img.shields.io/badge/Claude_API-D97757?logo=anthropic&logoColor=white) ![Postgres](https://img.shields.io/badge/Postgres-4169E1?logo=postgresql&logoColor=white) ![Deployed on Vercel](https://img.shields.io/badge/Vercel-black?logo=vercel)
+
+<p>
+  <img src="docs/screenshots/home.jpg" alt="HairPath homepage" width="49%" />
+  <img src="docs/screenshots/clinic-page.jpg" alt="Clinic research page with patient-documented case data" width="49%" />
+</p>
+
 Most of the hair-transplant internet is built to get you to a yes. HairPath starts from the other end: a conservative AI estimate of where you stand (reviewed by a physician before any treatment decision), and clinic research pages that only say what public sources say — attributed, quoted, and linked.
 
 **Why the engineering is interesting:**
@@ -15,6 +22,31 @@ Most of the hair-transplant internet is built to get you to a yes. HairPath star
 - **Dual-driver persistence** — one DAO; Postgres + S3 in production, SQLite + disk for zero-setup dev.
 
 Independent venture — US entity, separate from any clinic (conflict disclosed on-site).
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  subgraph Patient funnel
+    A[Intake + guided photos<br/>client-side compression, EXIF stripped] --> B[Rate limiter<br/>per-IP + global cost cap]
+    B --> C[Claude vision<br/>strict JSON schema + zod]
+    C --> D[Educational result<br/>+ similar documented cases]
+    D --> E[Patient picks clinics<br/>explicit consent event]
+    E --> F[Clinic notified: anonymous summary<br/>photos only after explicit accept]
+  end
+
+  subgraph Discover pipeline
+    G[News · YouTube · Reddit via Brave<br/>· permissioned forums] --> H[Case-fact extraction<br/>grafts, follow-up — null over guessing]
+    G --> I[Claude synthesis<br/>attributed quotes, 2-source rule]
+    I --> J[Human review gate] --> K[Clinic research pages]
+    H --> D
+  end
+
+  C & I & H --> T[(AI trace log<br/>tokens · cost · raw output)]
+  T & K & D --> P[(Postgres + S3<br/>SQLite + disk in dev)]
+```
+
+<img src="docs/screenshots/clinic-research.jpg" alt="Clinic research index with fact filters" width="70%" />
 
 ---
 

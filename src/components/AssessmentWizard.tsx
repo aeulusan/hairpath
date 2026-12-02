@@ -138,11 +138,12 @@ export default function AssessmentWizard() {
         <section>
           <h2 className="font-display text-3xl text-zinc-950">Get your result</h2>
           <p className="mt-1 mb-6 text-sm text-zinc-500">
-            Your photos are analyzed by AI — the estimate arrives in about half a
-            minute.
+            Your photos are analyzed by AI — the estimate arrives in about half a minute.
+            Name and email are optional: you only need them if you later choose to request
+            clinic introductions from your result page.
           </p>
           <div className="space-y-4">
-            <Field label="Name" required>
+            <Field label="Name">
               <input
                 className={inputCls}
                 value={contact.name}
@@ -150,7 +151,7 @@ export default function AssessmentWizard() {
                 autoComplete="name"
               />
             </Field>
-            <Field label="Email" required>
+            <Field label="Email">
               <input
                 type="email"
                 className={inputCls}
@@ -191,12 +192,11 @@ export default function AssessmentWizard() {
                 required
                 text="I understand this estimate is educational only — not a diagnosis or medical advice — and that any treatment decision requires assessment by a licensed doctor."
               />
-              <Consent
-                checked={contact.consentClinicSharing}
-                onChange={(v) => setContact({ ...contact, consentClinicSharing: v })}
-                text="Share my case (photos, answers, and estimate) with verified partner clinics so they can contact me with a doctor-reviewed plan and quote. Optional."
-              />
             </div>
+            <p className="text-xs text-zinc-500">
+              Nothing is shared with any clinic unless you explicitly choose clinics on your
+              result page.
+            </p>
           </div>
 
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}

@@ -55,9 +55,11 @@ export default async function AdminPage({
           <div key={row.id} className="rounded-xl border border-zinc-200 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <span className="font-semibold text-zinc-900">{row.name}</span>{" "}
+                <span className="font-semibold text-zinc-900">
+                  {row.name || "(anonymous)"}
+                </span>{" "}
                 <span className="text-sm text-zinc-500">
-                  {row.email}
+                  {row.email || "no contact on file"}
                   {row.phone && ` · ${row.phone}`}
                   {row.country && ` · ${row.country}`}
                 </span>

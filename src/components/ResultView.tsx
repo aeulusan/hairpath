@@ -68,7 +68,7 @@ export default function ResultView({
   return (
     <div>
       <motion.h1 {...reveal(0)} className="font-display text-4xl text-zinc-950">
-        Your assessment, {firstName}
+        {firstName ? `Your assessment, ${firstName}` : "Your assessment"}
       </motion.h1>
 
       {aiStatus === "mock" && (

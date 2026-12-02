@@ -77,6 +77,7 @@ export default async function ResultPage({
             assessmentId={id}
             clinics={pickerClinics}
             alreadyRequested={alreadyRequested}
+            needsContact={!row.email}
           />
         )}
       </main>

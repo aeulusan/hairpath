@@ -1,4 +1,5 @@
 import { addClinicRequests } from "@/lib/clinic-requests";
+import { query } from "@/lib/data";
 import { getAssessment } from "@/lib/db";
 import { listClinics } from "@/lib/discover-db";
 import { NextResponse } from "next/server";
@@ -9,6 +10,11 @@ export const runtime = "nodejs";
 const bodySchema = z.object({
   assessmentId: z.string().min(10).max(40),
   clinicIds: z.array(z.number().int()).min(1).max(5),
+  // Supplied when the assessment was made anonymously: introductions need a
+  // reachable patient, so contact is collected at request time.
+  contact: z
+    .object({ name: z.string().min(1).max(120), email: z.string().email().max(200) })
+    .optional(),
 });
 
 // Patient-initiated introduction requests. Gated on the assessment outcome:
@@ -19,7 +25,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const { assessmentId, clinicIds } = parsed.data;
+  const { assessmentId, clinicIds, contact } = parsed.data;
 
   // The unguessable assessment id is the auth: only someone holding the
   // result link can request introductions for it.
@@ -34,6 +40,21 @@ export async function POST(req: Request) {
       { error: "Introductions are only offered for candidate assessments" },
       { status: 403 },
     );
+  }
+
+  // Clinics must be able to reach the patient: contact on file, or in body.
+  if (!row.email) {
+    if (!contact) {
+      return NextResponse.json(
+        { error: "Contact details are required to request introductions" },
+        { status: 400 },
+      );
+    }
+    await query(`UPDATE assessments SET name = $1, email = $2 WHERE id = $3`, [
+      contact.name,
+      contact.email,
+      assessmentId,
+    ]);
   }
 
   const validIds = new Set((await listClinics()).map((c) => c.id));

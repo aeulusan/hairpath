@@ -51,16 +51,20 @@ export const intakeSchema = z.object({
 export type Intake = z.infer<typeof intakeSchema>;
 
 export const contactSchema = z.object({
-  name: z.string().min(1).max(120),
-  email: z.string().email().max(200),
+  // Contact details are OPTIONAL at assessment time: the result is instant and
+  // anonymous-friendly. They become required only when the patient requests
+  // clinic introductions (collected in the picker if missing).
+  name: z.string().max(120).optional().default(""),
+  email: z.union([z.literal(""), z.string().email().max(200)]).optional().default(""),
   phone: z.string().max(40).optional().default(""),
   country: z.string().max(80).optional().default(""),
   // Required: processing health photos for the educational estimate.
   consentProcessing: z.literal(true),
   // Required: acknowledges this is educational, not medical advice.
   consentEducational: z.literal(true),
-  // Optional: allows forwarding the case to verified partner clinics.
-  consentClinicSharing: z.boolean(),
+  // Sharing consent now happens post-result via the clinic picker (the
+  // explicit consent event); kept for API compatibility.
+  consentClinicSharing: z.boolean().optional().default(false),
 });
 export type Contact = z.infer<typeof contactSchema>;
 

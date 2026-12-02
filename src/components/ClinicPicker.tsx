@@ -19,16 +19,22 @@ export default function ClinicPicker({
   assessmentId,
   clinics,
   alreadyRequested,
+  needsContact,
 }: {
   assessmentId: string;
   clinics: PickerClinic[];
   alreadyRequested: string[];
+  /** Assessment has no contact on file — collect name + email here. */
+  needsContact: boolean;
 }) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
     alreadyRequested.length > 0 ? "done" : "idle",
   );
   const [requestedNames, setRequestedNames] = useState<string[]>(alreadyRequested);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const contactOk = !needsContact || (name.trim().length > 0 && /.+@.+\..+/.test(email));
 
   const toggle = (id: number) => {
     setSelected((prev) => {
@@ -45,7 +51,11 @@ export default function ClinicPicker({
       const res = await fetch("/api/clinic-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assessmentId, clinicIds: [...selected] }),
+        body: JSON.stringify({
+          assessmentId,
+          clinicIds: [...selected],
+          ...(needsContact ? { contact: { name: name.trim(), email: email.trim() } } : {}),
+        }),
       });
       if (!res.ok) throw new Error(String(res.status));
       setRequestedNames(clinics.filter((c) => selected.has(c.id)).map((c) => c.name));
@@ -115,10 +125,39 @@ export default function ClinicPicker({
           </li>
         ))}
       </ul>
+      {needsContact && (
+        <div className="mt-4 grid gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2">
+          <div>
+            <label className="text-xs font-medium text-zinc-600">Your name</label>
+            <input
+              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-zinc-600">
+              Email (clinics reply here)
+            </label>
+            <input
+              type="email"
+              className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+            />
+          </div>
+          <p className="text-xs text-zinc-500 sm:col-span-2">
+            You skipped contact details earlier — they&apos;re needed now so the clinics you
+            pick can actually reach you.
+          </p>
+        </div>
+      )}
       <div className="mt-4 flex items-center gap-4">
         <button
           onClick={submit}
-          disabled={selected.size === 0 || state === "sending"}
+          disabled={selected.size === 0 || !contactOk || state === "sending"}
           className="rounded-full bg-zinc-900 px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
         >
           {state === "sending"

@@ -10,16 +10,15 @@ import {
 } from "@/components/guides/ArticleKit";
 import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
-import { getGuide } from "@/config/guides";
+import { getGuide, guideMetadata } from "@/config/guides";
 import Link from "next/link";
 
 const guide = getGuide("how-many-grafts-do-i-need")!;
 
-export const metadata = {
-  title: "How Many Hair Grafts Do I Need? Norwood-by-Norwood Guide",
-  description: guide.description,
-  alternates: { canonical: `https://www.hairpath.io/guides/${guide.slug}` },
-};
+export const metadata = guideMetadata(
+  "how-many-grafts-do-i-need",
+  "How Many Hair Grafts Do I Need? Norwood-by-Norwood Guide",
+);
 
 // First /guides article. GEO-structured: direct answer up top, question-framed
 // H2s, a data table, FAQ + FAQPage JSON-LD, every figure attributed inline.

@@ -21,5 +21,5 @@ Memory for the Monitor → Draft → Publish flow. One row per guide; refresh ~e
 ## Rules learned
 
 - Neutral product: no clinic promotion, CTA is always the free assessment.
-- No named medical reviewer unless one actually reviews; byline is "HairPath Research · AI-assisted, human-edited".
+- Medical reviewer: Dr. Sibel Ulusan, MD (authorized by founder, 2026-12-05), always with the founder-affiliation disclosure inline. She should actually read new/changed articles — flag drafts to the founder for her review.
 - Never state author names or figures the research didn't return; where sources disagree, show the range.

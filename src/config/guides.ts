@@ -58,6 +58,22 @@ export function getGuide(slug: string): GuideMeta | undefined {
   return GUIDES.find((g) => g.slug === slug);
 }
 
+// Medical reviewer for guide content. The affiliation is disclosed wherever
+// the name appears: she performs surgery at the founder-affiliated clinic.
+export const REVIEWER = {
+  name: "Dr. Sibel Ulusan, MD",
+  role: "Hair restoration surgeon",
+  clinic: "Ulusan Clinic",
+};
+
+/** schema.org Person for Article.reviewedBy. */
+export const REVIEWER_LD = {
+  "@type": "Person",
+  name: REVIEWER.name,
+  jobTitle: REVIEWER.role,
+  worksFor: { "@type": "MedicalClinic", name: REVIEWER.clinic },
+};
+
 /** Shared per-article metadata: canonical + OpenGraph article + Twitter card. */
 export function guideMetadata(slug: string, metaTitle: string) {
   const g = getGuide(slug)!;
@@ -75,9 +91,19 @@ export function guideMetadata(slug: string, metaTitle: string) {
       publishedTime: `${g.publishedAt}T00:00:00Z`,
       modifiedTime: `${g.updatedAt}T00:00:00Z`,
       authors: ["HairPath Research"],
+      // A segment's own openGraph replaces the inherited one, which drops the
+      // root file-based image — so reference it explicitly.
+      images: [
+        {
+          url: "https://www.hairpath.io/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "HairPath — free AI hair loss assessment and neutral clinic research",
+        },
+      ],
     },
     twitter: {
-      card: "summary" as const,
+      card: "summary_large_image" as const,
       title: metaTitle,
       description: g.description,
     },

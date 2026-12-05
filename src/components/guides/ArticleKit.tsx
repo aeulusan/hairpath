@@ -1,8 +1,53 @@
 import Reveal from "@/components/ui/Reveal";
+import { REVIEWER } from "@/config/guides";
 import Link from "next/link";
 
 // Shared building blocks for /guides articles, in the site's component
 // dialect (zinc/emerald, rounded-3xl, Reveal). Server-safe: no client hooks.
+
+/** Byline + medical-review line, with the affiliation disclosed inline. */
+export function Byline({
+  publishedAt,
+  updatedAt,
+  siteName,
+}: {
+  publishedAt: string;
+  updatedAt: string;
+  siteName: string;
+}) {
+  return (
+    <div className="mt-3 space-y-1 text-sm text-zinc-500">
+      <p>
+        By {siteName} Research · AI-assisted, human-edited · Published{" "}
+        {formatGuideDate(publishedAt)} · Updated {formatGuideDate(updatedAt)}
+      </p>
+      <p>
+        Medically reviewed by{" "}
+        <span className="font-medium text-zinc-700">{REVIEWER.name}</span> —{" "}
+        {REVIEWER.role.toLowerCase()},{" "}
+        <Link href="/clinics/ulusan-clinic" className="underline underline-offset-2">
+          {REVIEWER.clinic}
+        </Link>{" "}
+        <span className="text-zinc-400">
+          (founder-affiliated —{" "}
+          <Link href="/about" className="underline underline-offset-2">
+            disclosure
+          </Link>
+          )
+        </span>
+      </p>
+    </div>
+  );
+}
+
+export function formatGuideDate(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export function TLDR({ children }: { children: React.ReactNode }) {
   return (

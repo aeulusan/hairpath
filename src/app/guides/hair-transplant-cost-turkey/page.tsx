@@ -1,5 +1,6 @@
 import {
   AssessmentCTA,
+  Byline,
   DataTable,
   FAQ,
   FaqItem,
@@ -10,7 +11,7 @@ import {
 } from "@/components/guides/ArticleKit";
 import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
-import { getGuide, guideMetadata } from "@/config/guides";
+import { getGuide, guideMetadata, REVIEWER_LD } from "@/config/guides";
 import Link from "next/link";
 
 const guide = getGuide("hair-transplant-cost-turkey")!;
@@ -138,6 +139,7 @@ export default function CostGuidePage() {
     description: guide.description,
     datePublished: guide.publishedAt,
     dateModified: guide.updatedAt,
+    reviewedBy: REVIEWER_LD,
     author: { "@type": "Organization", name: BRAND.name, url: "https://www.hairpath.io/about" },
     publisher: { "@type": "Organization", name: BRAND.name, url: "https://www.hairpath.io" },
     mainEntityOfPage: `https://www.hairpath.io/guides/${guide.slug}`,
@@ -176,10 +178,11 @@ export default function CostGuidePage() {
         <h1 className="mt-2 font-display text-4xl text-zinc-950 sm:text-5xl">
           How much does a hair transplant cost in Turkey?
         </h1>
-        <p className="mt-3 text-sm text-zinc-500">
-          By {BRAND.name} Research · AI-assisted, human-edited · Published{" "}
-          {formatDate(guide.publishedAt)} · Updated {formatDate(guide.updatedAt)}
-        </p>
+        <Byline
+          publishedAt={guide.publishedAt}
+          updatedAt={guide.updatedAt}
+          siteName={BRAND.name}
+        />
 
         <TLDR>
           <p>
@@ -318,13 +321,4 @@ export default function CostGuidePage() {
       </main>
     </div>
   );
-}
-
-function formatDate(iso: string) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
 }

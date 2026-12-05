@@ -23,6 +23,10 @@ export default function SiteFooter() {
           How it&apos;s built
         </Link>{" "}
         ·{" "}
+        <Link href="/guides" className="underline">
+          Guides
+        </Link>{" "}
+        ·{" "}
         <Link href="/clinics/methodology" className="underline">
           Methodology
         </Link>{" "}

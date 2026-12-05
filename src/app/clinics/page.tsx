@@ -114,7 +114,7 @@ export default async function ClinicsIndexPage({
                     </FilterChip>
                   ))}
                 </FilterRow>
-                <p className="pl-24 text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500 sm:pl-24">
                   Care model = who the clinic says performs the surgery (doctor vs. technicians)
                   — the most discussed question in patient communities.{" "}
                   <Link href="/clinics/who-performs-your-surgery" className="text-emerald-700 underline">

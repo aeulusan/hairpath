@@ -89,13 +89,13 @@ export function DataTable({
   rows: (string | React.ReactNode)[][];
 }) {
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-200">
-      <table className="w-full text-left text-sm">
+    <div className="mt-4 overflow-x-auto rounded-2xl border border-zinc-200">
+      <table className="w-full min-w-[20rem] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
           <tr>
             {headers.map((h) => (
-              <th key={h} className="px-4 py-3 font-semibold">
+              <th key={h} className="px-3 py-3 font-semibold sm:px-4">
                 {h}
               </th>
             ))}
@@ -105,7 +105,10 @@ export function DataTable({
           {rows.map((cells, i) => (
             <tr key={i} className={i % 2 ? "bg-zinc-50/50" : undefined}>
               {cells.map((c, j) => (
-                <td key={j} className={`px-4 py-3 ${j === 0 ? "font-medium text-zinc-900" : ""}`}>
+                <td
+                  key={j}
+                  className={`px-3 py-3 sm:px-4 ${j === 0 ? "font-medium text-zinc-900" : ""}`}
+                >
                   {c}
                 </td>
               ))}

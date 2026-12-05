@@ -60,17 +60,20 @@ export default function Home() {
     <div className="min-h-screen overflow-x-clip">
       <header className="fixed inset-x-0 top-0 z-40 border-b border-white/40 bg-white/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <span className="text-lg font-semibold tracking-tight">{BRAND.name}</span>
-          <div className="flex items-center gap-5">
+          <span className="text-lg font-semibold tracking-tight whitespace-nowrap">
+            {BRAND.name}
+          </span>
+          <div className="flex items-center gap-3 sm:gap-5">
             <Link
               href="/clinics"
-              className="text-sm font-medium text-zinc-600 transition hover:text-zinc-900"
+              className="text-sm font-medium whitespace-nowrap text-zinc-600 transition hover:text-zinc-900"
             >
-              Clinic research
+              <span className="sm:hidden">Clinics</span>
+              <span className="hidden sm:inline">Clinic research</span>
             </Link>
             <Link
               href="/about"
-              className="text-sm font-medium text-zinc-600 transition hover:text-zinc-900"
+              className="hidden text-sm font-medium text-zinc-600 transition hover:text-zinc-900 sm:block"
             >
               About
             </Link>
@@ -82,9 +85,10 @@ export default function Home() {
             </Link>
             <Link
               href="/assessment"
-              className="rounded-full bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 transition hover:scale-[1.03] hover:bg-emerald-700 active:scale-95"
+              className="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-lg shadow-emerald-600/25 transition hover:scale-[1.03] hover:bg-emerald-700 active:scale-95 sm:px-5"
             >
-              Start free assessment
+              <span className="sm:hidden">Free assessment</span>
+              <span className="hidden sm:inline">Start free assessment</span>
             </Link>
           </div>
         </div>

@@ -238,7 +238,9 @@ export function CaseLinkRows({ items }: { items: CaseLinkItem[] }) {
             >
               {c.kind}
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm text-zinc-800 transition group-hover:text-zinc-950">
+            {/* On phones the title takes its own full line (two lines max) so
+                graft/month meta stops crushing it to a few characters. */}
+            <span className="order-last line-clamp-2 w-full min-w-0 text-sm text-zinc-800 transition group-hover:text-zinc-950 sm:order-none sm:w-auto sm:flex-1 sm:truncate">
               {c.title}
             </span>
             <span className="text-xs whitespace-nowrap text-zinc-400">{c.meta}</span>

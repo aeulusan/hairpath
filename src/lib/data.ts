@@ -146,7 +146,10 @@ function ddl(idGen: string, big: string): string[] {
       followup_months INTEGER,
       technique TEXT,
       extracted_at ${big} NOT NULL,
-      prompt_version TEXT NOT NULL
+      prompt_version TEXT NOT NULL,
+      price_amount INTEGER,
+      price_currency TEXT,
+      price_all_inclusive INTEGER
     )`,
     `CREATE INDEX IF NOT EXISTS idx_case_facts_case ON case_facts(is_case, grafts)`,
   ];
@@ -184,6 +187,9 @@ async function initSqlite(): Promise<Driver> {
   addColumn("clinic_requests", "accept_token", "accept_token TEXT");
   addColumn("clinic_requests", "notified_at", "notified_at INTEGER");
   addColumn("clinic_requests", "accepted_at", "accepted_at INTEGER");
+  addColumn("case_facts", "price_amount", "price_amount INTEGER");
+  addColumn("case_facts", "price_currency", "price_currency TEXT");
+  addColumn("case_facts", "price_all_inclusive", "price_all_inclusive INTEGER");
   // Indexes on migrated columns come after the columns exist.
   db.exec(`CREATE INDEX IF NOT EXISTS idx_clinic_requests_token ON clinic_requests(accept_token)`);
 
@@ -229,6 +235,9 @@ async function initPostgres(): Promise<Driver> {
     `ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS accept_token TEXT`,
     `ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS notified_at BIGINT`,
     `ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS accepted_at BIGINT`,
+    `ALTER TABLE case_facts ADD COLUMN IF NOT EXISTS price_amount INTEGER`,
+    `ALTER TABLE case_facts ADD COLUMN IF NOT EXISTS price_currency TEXT`,
+    `ALTER TABLE case_facts ADD COLUMN IF NOT EXISTS price_all_inclusive INTEGER`,
     `CREATE INDEX IF NOT EXISTS idx_clinic_requests_token ON clinic_requests(accept_token)`,
   ]) {
     await pool.query(stmt);

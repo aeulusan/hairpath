@@ -10,7 +10,9 @@ import { query } from "./data";
 // instructed to return null rather than guess.
 
 const DEFAULT_MODEL = "claude-opus-5-5";
-const PROMPT_VERSION = "v1";
+// v2 adds price extraction (amount, currency, all-inclusive flag) — the raw
+// material for the "what patients actually paid" data study.
+const PROMPT_VERSION = "v2";
 const BATCH_SIZE = 40;
 
 export interface CaseFact {
@@ -21,6 +23,9 @@ export interface CaseFact {
   norwood: number | null; // 1-7
   followup_months: number | null;
   technique: string | null;
+  price_amount: number | null;
+  price_currency: string | null; // ISO 4217, as stated — never converted
+  price_all_inclusive: boolean | null;
 }
 
 export interface MatchedCase extends CaseFact {
@@ -41,6 +46,8 @@ Extract only facts explicitly stated in the given text:
 - norwood: the Norwood stage 1-7 if stated.
 - followupMonths: how many months after surgery the thread reports, if stated.
 - technique: FUE, DHI, FUT or similar, if stated.
+- price: the total amount the author states they paid (or were quoted and accepted) for their own procedure, with its currency as an ISO code (EUR, USD, GBP, TRY, ...). A stated range becomes its midpoint. Only totals: never compute one from a per-graft rate, never convert currencies, and ignore prices in ads, price lists, or prices other people paid.
+- priceAllInclusive: true if the author describes the price as a package including extras like hotel or transfers, false if they state it covered surgery only, null if unstated.
 Use null for anything not stated. Never infer or guess numbers. Report via the report_cases tool, one entry per input thread, in the same order.`;
 
 const EXTRACT_TOOL: Anthropic.Tool = {
@@ -64,8 +71,21 @@ const EXTRACT_TOOL: Anthropic.Tool = {
             norwood: { type: ["integer", "null"] },
             followupMonths: { type: ["integer", "null"] },
             technique: { type: ["string", "null"] },
+            price: { type: ["number", "null"] },
+            priceCurrency: { type: ["string", "null"] },
+            priceAllInclusive: { type: ["boolean", "null"] },
           },
-          required: ["sourceId", "isCase", "grafts", "norwood", "followupMonths", "technique"],
+          required: [
+            "sourceId",
+            "isCase",
+            "grafts",
+            "norwood",
+            "followupMonths",
+            "technique",
+            "price",
+            "priceCurrency",
+            "priceAllInclusive",
+          ],
         },
       },
     },
@@ -80,7 +100,9 @@ interface PendingSource {
   raw_excerpt: string | null;
 }
 
-/** Extract case facts for reddit/forum sources that have none yet. */
+/** Extract case facts for reddit/forum sources that have none yet, or whose
+ * facts came from an older prompt version (they re-extract to pick up the
+ * fields that version didn't ask for). */
 export async function extractCaseFacts(
   maxSources = 120,
 ): Promise<{ examined: number; cases: number; errors: string[] }> {
@@ -91,9 +113,10 @@ export async function extractCaseFacts(
     `SELECT s.id, s.clinic_id, s.title, s.raw_excerpt
      FROM clinic_sources s
      LEFT JOIN case_facts f ON f.source_id = s.id
-     WHERE f.source_id IS NULL AND s.status = 'active' AND s.kind IN ('reddit', 'forum')
-     ORDER BY s.id LIMIT $1`,
-    [maxSources],
+     WHERE (f.source_id IS NULL OR f.prompt_version <> $1)
+       AND s.status = 'active' AND s.kind IN ('reddit', 'forum')
+     ORDER BY s.id LIMIT $2`,
+    [PROMPT_VERSION, maxSources],
   );
   if (pending.length === 0) return out;
 
@@ -159,12 +182,15 @@ export async function extractCaseFacts(
         if (!src) continue; // hallucinated id — drop
         await query(
           `INSERT INTO case_facts
-            (source_id, clinic_id, is_case, grafts, norwood, followup_months, technique, extracted_at, prompt_version)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            (source_id, clinic_id, is_case, grafts, norwood, followup_months, technique, extracted_at, prompt_version,
+             price_amount, price_currency, price_all_inclusive)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
            ON CONFLICT (source_id) DO UPDATE SET is_case=excluded.is_case,
              grafts=excluded.grafts, norwood=excluded.norwood,
              followup_months=excluded.followup_months, technique=excluded.technique,
-             extracted_at=excluded.extracted_at, prompt_version=excluded.prompt_version`,
+             extracted_at=excluded.extracted_at, prompt_version=excluded.prompt_version,
+             price_amount=excluded.price_amount, price_currency=excluded.price_currency,
+             price_all_inclusive=excluded.price_all_inclusive`,
           [
             src.id,
             src.clinic_id,
@@ -175,6 +201,10 @@ export async function extractCaseFacts(
             c.technique ? String(c.technique).slice(0, 20) : null,
             Date.now(),
             PROMPT_VERSION,
+            // Wide clamp: totals span ~€1,500 packages to lira six figures.
+            clampInt(c.price, 100, 5_000_000),
+            /^[A-Z]{3}$/.test(c.priceCurrency ?? "") ? c.priceCurrency : null,
+            c.priceAllInclusive == null ? null : c.priceAllInclusive ? 1 : 0,
           ],
         );
         out.examined++;
@@ -211,6 +241,9 @@ interface CaseFactInput {
   norwood: number | null;
   followupMonths: number | null;
   technique: string | null;
+  price: number | null;
+  priceCurrency: string | null;
+  priceAllInclusive: boolean | null;
 }
 
 function clampInt(v: number | null | undefined, min: number, max: number): number | null {

@@ -180,21 +180,29 @@ async function braveSearch(
 // Developer Platform, which doesn't fit external readers). Fallback: Reddit
 // pages via Brave's licensed index. The OAuth path below stays for the case
 // we ever get Developer Platform / licensed access.
+// Two queries per term: a broad one, and one biased toward patient case
+// threads (results/cost language) — those carry the graft and price facts
+// the case-facts extraction mines. upsertSource dedupes by URL.
+const CASE_QUERY_HINT = '(cost OR paid OR price OR results OR "months post")';
+
 async function ingestRedditViaBrave(clinic: Clinic, term: string): Promise<number> {
   let added = 0;
-  for (const r of await braveSearch(`"${term}" site:reddit.com`)) {
-    const sub = r.url.match(/reddit\.com\/(r\/[^/]+)/)?.[1];
-    if (!sub || isBlockedAuthor(clinic, sub)) continue;
-    const id = await upsertSource({
-      clinicId: clinic.id,
-      kind: "reddit",
-      url: r.url,
-      title: stripHtml(r.title),
-      author: sub,
-      publishedAt: r.page_age ? new Date(r.page_age).toISOString() : null,
-      rawExcerpt: r.description ? stripHtml(r.description) : null,
-    });
-    if (id !== null) added++;
+  const queries = [`"${term}" site:reddit.com`, `"${term}" ${CASE_QUERY_HINT} site:reddit.com`];
+  for (const q of queries) {
+    for (const r of await braveSearch(q)) {
+      const sub = r.url.match(/reddit\.com\/(r\/[^/]+)/)?.[1];
+      if (!sub || isBlockedAuthor(clinic, sub)) continue;
+      const id = await upsertSource({
+        clinicId: clinic.id,
+        kind: "reddit",
+        url: r.url,
+        title: stripHtml(r.title),
+        author: sub,
+        publishedAt: r.page_age ? new Date(r.page_age).toISOString() : null,
+        rawExcerpt: r.description ? stripHtml(r.description) : null,
+      });
+      if (id !== null) added++;
+    }
   }
   return added;
 }
@@ -245,7 +253,11 @@ async function ingestReddit(clinic: Clinic, term: string): Promise<number> {
 async function ingestForums(clinic: Clinic, term: string): Promise<number> {
   const sites = FORUM_SITES.map((s) => `site:${s}`).join(" OR ");
   let added = 0;
-  for (const r of await braveSearch(`"${term}" (${sites})`)) {
+  const results = [
+    ...(await braveSearch(`"${term}" (${sites})`)),
+    ...(await braveSearch(`"${term}" ${CASE_QUERY_HINT} (${sites})`)),
+  ];
+  for (const r of results) {
     if (!FORUM_SITES.some((s) => r.url.includes(s))) continue;
     const id = await upsertSource({
       clinicId: clinic.id,
@@ -268,7 +280,8 @@ async function ingestForums(clinic: Clinic, term: string): Promise<number> {
 // Board 25 ("Sonuçlanmış tüm konular") classifies result threads by clinic.
 
 const SACEKIMI_BASE = "https://www.sacekimisonuclari.com";
-const SACEKIMI_BOARD_PAGES = ["25.0", "25.50"];
+// Six pages ≈ 300 result threads of the classified-by-clinic board.
+const SACEKIMI_BOARD_PAGES = ["25.0", "25.50", "25.100", "25.150", "25.200", "25.250"];
 const UA = "hairpath-research-bot/0.1 (indexing with site owner's permission)";
 
 const TR_MONTHS: Record<string, string> = {

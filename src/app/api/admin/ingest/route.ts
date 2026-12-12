@@ -16,6 +16,12 @@ export async function POST(req: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
 
+  // facts=only: just (re-)extract case facts — used to work through the
+  // backlog after a prompt-version bump without re-running ingest+profiles.
+  if (url.searchParams.get("facts") === "only") {
+    return NextResponse.json({ caseFacts: await extractCaseFacts(400) });
+  }
+
   await seedClinics();
   const clinics = await listClinics();
   const only = url.searchParams.get("slug");

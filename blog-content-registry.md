@@ -11,6 +11,14 @@ Memory for the Monitor → Draft → Publish flow. One row per guide; refresh ~e
 | 2026-12-05 | EN | FUE vs DHI: What's Actually Different? | difference between FUE and DHI hair transplant | /guides/fue-vs-dhi | drafted | 2027-02-03 |
 | 2026-12-12 | EN | Hair Graft Calculator (interactive tool) | hair graft calculator / how many grafts by Norwood | /tools/graft-calculator | published | 2027-02-10 |
 
+## Planned data study (blocked on corpus size)
+
+"What hair transplants in Turkey actually cost, according to patients" — original-data
+link magnet. The pipeline extracts prices from patient threads since 2026-12-12 (case_facts
+prompt v2: price_amount / price_currency / price_all_inclusive). Write it when there are
+roughly 50+ cases with a price; check with:
+`SELECT count(*) FROM case_facts WHERE is_case=1 AND price_amount IS NOT NULL`.
+
 ## Topic backlog (next candidates, ordered)
 
 1. Hair transplant at 25: why young + aggressive loss changes the plan (informational, donor-budget angle)

@@ -8,10 +8,12 @@ import {
   Sources,
   TLDR,
   faqJsonLd,
+  RelatedGuides,
 } from "@/components/guides/ArticleKit";
 import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import { getGuide, guideMetadata, REVIEWER_LD } from "@/config/guides";
+import { guideBreadcrumbLd } from "@/lib/structured-data";
 import Link from "next/link";
 
 const guide = getGuide("hair-transplant-cost-turkey")!;
@@ -154,6 +156,12 @@ export default function CostGuidePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_ITEMS)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(guideBreadcrumbLd(guide.title, guide.slug)),
+        }}
       />
 
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
@@ -308,6 +316,8 @@ export default function CostGuidePage() {
         <FAQ items={FAQ_ITEMS} />
 
         <Sources items={SOURCES} />
+
+        <RelatedGuides currentSlug={guide.slug} />
 
         <Reveal>
           <p className="mt-8 text-xs leading-relaxed text-zinc-400">

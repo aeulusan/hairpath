@@ -10,6 +10,7 @@ import GraftCalculator from "@/components/tools/GraftCalculator";
 import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
 import { REVIEWER, REVIEWER_LD } from "@/config/guides";
+import { breadcrumbLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -144,6 +145,17 @@ export default function GraftCalculatorPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQ_ITEMS)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            breadcrumbLd([
+              { name: "HairPath", url: "https://www.hairpath.io/" },
+              { name: "Hair graft calculator", url: URL },
+            ]),
+          ),
+        }}
       />
 
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">

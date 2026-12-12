@@ -1,5 +1,5 @@
 import Reveal from "@/components/ui/Reveal";
-import { REVIEWER } from "@/config/guides";
+import { GUIDES, REVIEWER } from "@/config/guides";
 import Link from "next/link";
 
 // Shared building blocks for /guides articles, in the site's component
@@ -185,6 +185,43 @@ export function Sources({ items }: { items: { label: string; url: string }[] }) 
           Figures are reported as the cited sources state them; where sources disagree, we show the
           range rather than picking a side.
         </p>
+      </section>
+    </Reveal>
+  );
+}
+
+/** Cross-links to the other guides + the calculator: internal links tell
+ * crawlers which pages matter, and readers get a next step that isn't a CTA. */
+export function RelatedGuides({ currentSlug }: { currentSlug: string }) {
+  const others = GUIDES.filter((g) => g.slug !== currentSlug);
+  return (
+    <Reveal>
+      <section className="mt-10">
+        <h2 className="font-display text-2xl text-zinc-950">Keep reading</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {others.map((g) => (
+            <Link
+              key={g.slug}
+              href={`/guides/${g.slug}`}
+              className="rounded-2xl border border-zinc-200 p-4 transition hover:border-emerald-300 hover:bg-emerald-50/30"
+            >
+              <p className="text-sm font-semibold text-zinc-900">{g.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-500">{g.question}</p>
+            </Link>
+          ))}
+          <Link
+            href="/tools/graft-calculator"
+            className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-sm"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              Free tool
+            </p>
+            <p className="mt-1 text-sm font-semibold text-zinc-900">Hair graft calculator</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              Your stage + hair thickness → graft range, donor budget, cost by country.
+            </p>
+          </Link>
+        </div>
       </section>
     </Reveal>
   );

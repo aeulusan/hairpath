@@ -9,6 +9,7 @@ import BorderBeam from "@/components/ui/BorderBeam";
 import { BRAND } from "@/config/brand";
 import { clinicCaseSummary, listClinicCases } from "@/lib/case-facts";
 import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
+import { clinicBreadcrumbLd } from "@/lib/structured-data";
 import {
   getClinicBySlug,
   getProfile,
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${clinic.name} Hair Transplant — What People Actually Say (${new Date().getFullYear()})`,
     description: `Neutral summary of public discussion about ${clinic.name}: themes, quotes, and every source linked.`,
+    alternates: { canonical: `https://www.hairpath.io/clinics/${slug}` },
   };
 }
 
@@ -65,6 +67,12 @@ export default async function ClinicPage({
 
   return (
     <div className="min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(clinicBreadcrumbLd(clinic.name, clinic.slug)),
+        }}
+      />
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
         <Link href="/" className="text-lg font-semibold tracking-tight">
           {BRAND.name}

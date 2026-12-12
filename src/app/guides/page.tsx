@@ -33,21 +33,42 @@ export default function GuidesIndexPage() {
           sources disagree, we show the range.
         </p>
 
-        <Reveal>
-          <Link
-            href="/tools/graft-calculator"
-            className="mt-8 block rounded-3xl border border-emerald-300 bg-emerald-50 p-6 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/10"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-              Free tool
-            </p>
-            <h2 className="mt-1.5 font-display text-2xl text-zinc-950">Hair graft calculator</h2>
-            <p className="mt-1.5 text-sm text-zinc-600">
-              Pick your Norwood pattern and hair thickness — get a sourced graft range, hair
-              count, donor-budget share, and cost by country.
-            </p>
-          </Link>
-        </Reveal>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <Reveal>
+            <Link
+              href="/tools/whats-my-norwood"
+              className="block h-full rounded-3xl border border-emerald-300 bg-emerald-50 p-6 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/10"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                Free tool
+              </p>
+              <h2 className="mt-1.5 font-display text-2xl text-zinc-950">
+                What&apos;s my Norwood?
+              </h2>
+              <p className="mt-1.5 text-sm text-zinc-600">
+                Pick the pattern closest to yours — get an honest read per stage, including
+                &quot;do nothing yet.&quot;
+              </p>
+            </Link>
+          </Reveal>
+          <Reveal>
+            <Link
+              href="/tools/graft-calculator"
+              className="block h-full rounded-3xl border border-emerald-300 bg-emerald-50 p-6 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/10"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                Free tool
+              </p>
+              <h2 className="mt-1.5 font-display text-2xl text-zinc-950">
+                Hair graft calculator
+              </h2>
+              <p className="mt-1.5 text-sm text-zinc-600">
+                Your stage and hair thickness — a sourced graft range, hair count, donor-budget
+                share, and cost by country.
+              </p>
+            </Link>
+          </Reveal>
+        </div>
 
         <div className="mt-4 space-y-4">
           {GUIDES.map((g) => (

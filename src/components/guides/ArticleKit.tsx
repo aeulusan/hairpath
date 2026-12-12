@@ -210,6 +210,18 @@ export function RelatedGuides({ currentSlug }: { currentSlug: string }) {
             </Link>
           ))}
           <Link
+            href="/tools/whats-my-norwood"
+            className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-sm"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              Free tool
+            </p>
+            <p className="mt-1 text-sm font-semibold text-zinc-900">What&apos;s my Norwood?</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              Pick your pattern, get an honest read — including &quot;do nothing yet.&quot;
+            </p>
+          </Link>
+          <Link
             href="/tools/graft-calculator"
             className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 transition hover:-translate-y-0.5 hover:shadow-sm"
           >

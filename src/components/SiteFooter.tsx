@@ -31,6 +31,10 @@ export default function SiteFooter() {
           Graft calculator
         </Link>{" "}
         ·{" "}
+        <Link href="/tools/whats-my-norwood" className="underline">
+          What&apos;s my Norwood?
+        </Link>{" "}
+        ·{" "}
         <Link href="/clinics/methodology" className="underline">
           Methodology
         </Link>{" "}

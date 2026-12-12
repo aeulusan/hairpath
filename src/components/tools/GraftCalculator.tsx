@@ -2,93 +2,27 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { HeadIcon, getPattern } from "./NorwoodHeads";
 
 // Interactive graft estimator. Every figure traces to the how-many-grafts
 // guide (Bernstein tables, StatPearls, PubMed 31613520, AHLA) — this file
 // only does arithmetic on those published ranges and says so in the UI.
+// Head diagrams live in NorwoodHeads (shared with the Norwood self-check).
 
 interface Stage {
   id: string;
-  label: string;
-  desc: string;
   min: number;
   max: number;
   openEnded?: boolean; // "6,000+" style upper bound
-  /** Bald-area shapes drawn over the hair, clipped to the head. */
-  bald: React.ReactNode;
 }
 
 const STAGES: Stage[] = [
-  {
-    id: "2",
-    label: "Norwood 2",
-    desc: "Early temple recession",
-    min: 500,
-    max: 900,
-    bald: (
-      <>
-        <ellipse cx="27" cy="20" rx="11" ry="9" />
-        <ellipse cx="73" cy="20" rx="11" ry="9" />
-      </>
-    ),
-  },
-  {
-    id: "3",
-    label: "Norwood 3",
-    desc: "Clear recession at the temples",
-    min: 1000,
-    max: 1600,
-    bald: (
-      <>
-        <ellipse cx="25" cy="23" rx="14" ry="13" />
-        <ellipse cx="75" cy="23" rx="14" ry="13" />
-      </>
-    ),
-  },
-  {
-    id: "4",
-    label: "Norwood 4",
-    desc: "Deeper recession plus a thinning crown",
-    min: 2000,
-    max: 2500,
-    bald: (
-      <>
-        <ellipse cx="24" cy="25" rx="15" ry="15" />
-        <ellipse cx="76" cy="25" rx="15" ry="15" />
-        <ellipse cx="50" cy="92" rx="11" ry="9" />
-      </>
-    ),
-  },
-  {
-    id: "5",
-    label: "Norwood 5",
-    desc: "Large frontal loss, narrowing bridge",
-    min: 2000,
-    max: 3500,
-    bald: (
-      <>
-        <ellipse cx="50" cy="24" rx="30" ry="18" />
-        <ellipse cx="50" cy="90" rx="15" ry="12" />
-      </>
-    ),
-  },
-  {
-    id: "6",
-    label: "Norwood 6",
-    desc: "Front and crown merged",
-    min: 4000,
-    max: 5500,
-    bald: <ellipse cx="50" cy="52" rx="28" ry="44" />,
-  },
-  {
-    id: "7",
-    label: "Norwood 7",
-    desc: "Horseshoe pattern only",
-    min: 5000,
-    max: 6000,
-    openEnded: true,
-    bald: <ellipse cx="50" cy="54" rx="33" ry="50" />,
-  },
+  { id: "2", min: 500, max: 900 },
+  { id: "3", min: 1000, max: 1600 },
+  { id: "4", min: 2000, max: 2500 },
+  { id: "5", min: 2000, max: 3500 },
+  { id: "6", min: 4000, max: 5500 },
+  { id: "7", min: 5000, max: 6000, openEnded: true },
 ];
 
 const CALIBERS = [
@@ -123,40 +57,6 @@ const MARKETS = [
 
 const roundTo = (n: number, step: number) => Math.round(n / step) * step;
 const fmt = (n: number) => n.toLocaleString("en-US");
-
-function HeadIcon({ stage, selected }: { stage: Stage; selected: boolean }) {
-  const clipId = `head-${stage.id}`;
-  return (
-    <svg viewBox="0 0 100 120" className="h-16 w-14" aria-hidden="true">
-      <defs>
-        <clipPath id={clipId}>
-          <ellipse cx="50" cy="60" rx="37" ry="52" />
-        </clipPath>
-      </defs>
-      {/* hair */}
-      <ellipse
-        cx="50"
-        cy="60"
-        rx="37"
-        ry="52"
-        className={selected ? "fill-emerald-900" : "fill-zinc-700"}
-      />
-      {/* bald areas, scalp-colored, clipped to the head */}
-      <g clipPath={`url(#${clipId})`} className={selected ? "fill-emerald-50" : "fill-zinc-200"}>
-        {stage.bald}
-      </g>
-      <ellipse
-        cx="50"
-        cy="60"
-        rx="37"
-        ry="52"
-        fill="none"
-        className={selected ? "stroke-emerald-600" : "stroke-zinc-400"}
-        strokeWidth="2.5"
-      />
-    </svg>
-  );
-}
 
 export default function GraftCalculator() {
   const [stageId, setStageId] = useState<string>("3");
@@ -211,12 +111,17 @@ export default function GraftCalculator() {
                 : "border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
             }`}
           >
-            <HeadIcon stage={s} selected={s.id === stageId} />
+            <HeadIcon pattern={getPattern(s.id)} selected={s.id === stageId} />
             <span className="text-xs font-semibold text-zinc-800">NW {s.id}</span>
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-zinc-500">{stage.desc}.</p>
+      <p className="mt-2 text-xs text-zinc-500">
+        {getPattern(stage.id).desc}. Not sure which pattern is yours?{" "}
+        <Link href="/tools/whats-my-norwood" className="underline underline-offset-2">
+          Do the full Norwood self-check →
+        </Link>
+      </p>
 
       {/* Caliber picker */}
       <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-zinc-500">

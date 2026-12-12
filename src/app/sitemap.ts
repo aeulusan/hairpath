@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/clinics/methodology`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE}/guides`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${BASE}/tools/graft-calculator`, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${BASE}/tools/whats-my-norwood`, changeFrequency: "monthly", priority: 0.9 },
     ...GUIDES.map((g) => ({
       url: `${BASE}/guides/${g.slug}`,
       lastModified: new Date(`${g.updatedAt}T00:00:00Z`),

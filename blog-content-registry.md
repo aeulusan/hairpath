@@ -10,6 +10,7 @@ Memory for the Monitor → Draft → Publish flow. One row per guide; refresh ~e
 | 2026-12-05 | EN | Norwood 3: Do You Actually Need a Transplant Yet? | norwood 3 do I need a hair transplant or medication | /guides/norwood-3-do-i-need-a-transplant | drafted | 2027-02-03 |
 | 2026-12-05 | EN | FUE vs DHI: What's Actually Different? | difference between FUE and DHI hair transplant | /guides/fue-vs-dhi | drafted | 2027-02-03 |
 | 2026-12-12 | EN | Hair Graft Calculator (interactive tool) | hair graft calculator / how many grafts by Norwood | /tools/graft-calculator | published | 2027-02-10 |
+| 2026-12-12 | EN | What's My Norwood? (interactive tool) | what norwood am I / norwood scale self check | /tools/whats-my-norwood | published | 2027-02-10 |
 
 ## Planned data study (blocked on corpus size)
 

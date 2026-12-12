@@ -20,6 +20,7 @@ Key facts: the assessment is free, anonymous-first, and photo-based (Norwood sta
 ## Tools
 
 - [Hair graft calculator](https://www.hairpath.io/tools/graft-calculator): Interactive estimator — Norwood stage + hair caliber in, sourced graft range, hair count, lifetime donor-budget share, and cost per country out.
+- [What's my Norwood?](https://www.hairpath.io/tools/whats-my-norwood): Visual Norwood-scale self-check — pick the closest pattern, get an honest read per stage, including "do nothing yet."
 - [Free AI assessment](https://www.hairpath.io/assessment): Photo-based Norwood stage and graft-range estimate.
 
 ## Guides

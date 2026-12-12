@@ -131,6 +131,61 @@ export default async function ClinicsIndexPage({
           </div>
         )}
 
+        {/* Founder-affiliated clinic, pinned above the ranking — a disclosed
+            placement, never a ranking result. The neutral list below is
+            untouched and still includes it at whatever rank it earns. */}
+        {ranked
+          .filter(({ clinic }) => clinic.founder_affiliated)
+          .map(({ clinic, recent, total, published }) => (
+            <Reveal key={clinic.id}>
+              <section className="mt-10">
+                <h2 className="text-sm font-semibold tracking-wide text-violet-500 uppercase">
+                  Founder-affiliated clinic
+                </h2>
+                <Link
+                  href={`/clinics/${clinic.slug}`}
+                  className="group mt-3 flex flex-wrap items-center gap-3 rounded-3xl border border-violet-200 bg-violet-50/40 px-5 py-4 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-violet-900/5"
+                >
+                  <div className="min-w-0">
+                    <span className="font-semibold text-zinc-900">{clinic.name}</span>
+                    {(clinic.city || clinic.country) && (
+                      <span className="ml-2 text-sm text-zinc-500">
+                        {[clinic.city, clinic.country].filter(Boolean).join(", ")}
+                      </span>
+                    )}
+                  </div>
+                  <span className="ml-auto text-sm text-zinc-500">
+                    {recent > 0 && <span className="font-medium text-zinc-700">{recent} recent · </span>}
+                    {total} source{total === 1 ? "" : "s"}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      published ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-500"
+                    }`}
+                  >
+                    {published ? "summary available" : "research in progress"}
+                  </span>
+                  <span className="text-zinc-300 transition group-hover:translate-x-0.5 group-hover:text-violet-600">
+                    →
+                  </span>
+                </Link>
+                <p className="mt-2 text-xs text-zinc-500">
+                  Pinned here because {BRAND.name}&apos;s founder is affiliated with this clinic —
+                  a disclosed placement, not a ranking. It appears in the list below at whatever
+                  position the data gives it, and its research summary is held to the same{" "}
+                  <Link href="/clinics/methodology" className="underline">
+                    methodology
+                  </Link>{" "}
+                  as every other clinic.{" "}
+                  <Link href="/about" className="underline">
+                    Full disclosure
+                  </Link>
+                  .
+                </p>
+              </section>
+            </Reveal>
+          ))}
+
         <h2 className="mt-10 text-sm font-semibold tracking-wide text-zinc-400 uppercase">
           Most discussed recently
         </h2>

@@ -233,6 +233,16 @@ export default function GraftsGuidePage() {
               ["7", "Horseshoe pattern only", "5,000–6,000+, often 2 sessions"],
             ]}
           />
+          <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+            Want these ranges adjusted for your hair&apos;s thickness, with hair counts, donor
+            budget, and cost per country?{" "}
+            <Link
+              href="/tools/graft-calculator"
+              className="font-medium underline underline-offset-2"
+            >
+              Try the free graft calculator →
+            </Link>
+          </p>
           <p>
             The 1,000–1,600 range for Norwood 3 comes from Bernstein Medical&apos;s published
             graft tables; the mid- and late-stage ranges reflect the spread across several

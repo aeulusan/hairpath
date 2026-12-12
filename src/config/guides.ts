@@ -49,7 +49,7 @@ export const GUIDES: GuideMeta[] = [
     description:
       "Graft counts by Norwood stage — 1,000–1,600 for early recession, 2,000–3,500 mid-stage, 4,000–6,000+ advanced — and why your real number differs.",
     publishedAt: "2026-12-05",
-    updatedAt: "2026-12-05",
+    updatedAt: "2026-12-12",
     readMinutes: 9,
   },
 ];

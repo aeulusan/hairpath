@@ -33,7 +33,23 @@ export default function GuidesIndexPage() {
           sources disagree, we show the range.
         </p>
 
-        <div className="mt-8 space-y-4">
+        <Reveal>
+          <Link
+            href="/tools/graft-calculator"
+            className="mt-8 block rounded-3xl border border-emerald-300 bg-emerald-50 p-6 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/10"
+          >
+            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+              Free tool
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl text-zinc-950">Hair graft calculator</h2>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              Pick your Norwood pattern and hair thickness — get a sourced graft range, hair
+              count, donor-budget share, and cost by country.
+            </p>
+          </Link>
+        </Reveal>
+
+        <div className="mt-4 space-y-4">
           {GUIDES.map((g) => (
             <Reveal key={g.slug}>
               <Link

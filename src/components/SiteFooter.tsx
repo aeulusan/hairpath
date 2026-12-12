@@ -27,6 +27,10 @@ export default function SiteFooter() {
           Guides
         </Link>{" "}
         ·{" "}
+        <Link href="/tools/graft-calculator" className="underline">
+          Graft calculator
+        </Link>{" "}
+        ·{" "}
         <Link href="/clinics/methodology" className="underline">
           Methodology
         </Link>{" "}

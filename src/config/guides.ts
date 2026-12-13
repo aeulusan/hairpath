@@ -52,8 +52,20 @@ export const GUIDES: GuideMeta[] = [
     updatedAt: "2026-12-12",
     readMinutes: 9,
   },
+  {
+    slug: "what-people-actually-pay-for-a-hair-transplant",
+    title: "What People Actually Paid for Hair Transplants: 42 Patient Reports",
+    question: "How much do people actually pay for a hair transplant?",
+    description:
+      "42 patient-reported prices: Turkey packages cluster at €2,900–4,600 paid, Turkey's premium tier €8,000–12,500, US $10,000–13,000, Canada up to $30,000.",
+    publishedAt: "2026-12-12",
+    updatedAt: "2026-12-12",
+    readMinutes: 10,
+  },
 ];
 
+// (Data study: the table itself is rendered from src/config/cost-study.json —
+// the same file is published on GitHub as the citable dataset.)
 export function getGuide(slug: string): GuideMeta | undefined {
   return GUIDES.find((g) => g.slug === slug);
 }

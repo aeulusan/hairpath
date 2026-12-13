@@ -11,14 +11,22 @@ Memory for the Monitor → Draft → Publish flow. One row per guide; refresh ~e
 | 2026-12-05 | EN | FUE vs DHI: What's Actually Different? | difference between FUE and DHI hair transplant | /guides/fue-vs-dhi | drafted | 2027-02-03 |
 | 2026-12-12 | EN | Hair Graft Calculator (interactive tool) | hair graft calculator / how many grafts by Norwood | /tools/graft-calculator | published | 2027-02-10 |
 | 2026-12-12 | EN | What's My Norwood? (interactive tool) | what norwood am I / norwood scale self check | /tools/whats-my-norwood | published | 2027-02-10 |
+| 2026-12-12 | EN | What People Actually Paid for Hair Transplants (data study) | how much do people actually pay for a hair transplant | /guides/what-people-actually-pay-for-a-hair-transplant | published | 2027-02-10 |
 
-## Planned data study (blocked on corpus size)
+## Data study notes (SHIPPED 2026-12-12 — row above)
 
-"What hair transplants in Turkey actually cost, according to patients" — original-data
-link magnet. The pipeline extracts prices from patient threads since 2026-12-12 (case_facts
-prompt v2: price_amount / price_currency / price_all_inclusive). Write it when there are
-roughly 50+ cases with a price; check with:
-`SELECT count(*) FROM case_facts WHERE is_case=1 AND price_amount IS NOT NULL`.
+Original data: 42 patient-stated prices rendered from src/config/cost-study.json, which
+is also the published dataset (public GitHub). Refresh = re-run extraction
+(`facts=only`), re-curate new priced rows into the JSON, bump updatedAt.
+
+Curation log 2026-12-12: 48 extracted (prompt v2) → 42 published. Deduped same-story
+multi-sub posts (Smile Hair ×3, Eugenix ×2); corrected clinic labels where the
+pipeline misattributed (the "Medical Hair" alias pulls in unrelated Mexico/Pakistan
+threads; "Dr. Erdogan" collides between ASMED and Smile Hair); excluded 3 rows:
+M20 regret thread (provider/country unverifiable), Dr. Ferreira row (title/URL
+mismatch), 2002 H&W thread ("1,500 hairs" — hairs vs grafts ambiguous). Currencies
+never guessed: 4 rows show "$" with a footnote. Headline: Turkey package €2,900–4,600
+paid; Turkey premium €8,000–12,500; US $10,000–13,000; Canada $16,000–30,000.
 
 ## Topic backlog (next candidates, ordered)
 

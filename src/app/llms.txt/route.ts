@@ -33,6 +33,7 @@ ${GUIDES.map(
 ## Clinic research
 
 - [Clinic research index](https://www.hairpath.io/clinics): What public sources say about hair-transplant clinics, summarized neutrally.
+- [Documented cases](https://www.hairpath.io/cases): Index of patient-posted result threads — grafts, technique, follow-up, stated price — every case linking its original post.
 - [Methodology](https://www.hairpath.io/clinics/methodology): How sources are collected and summarized, independent of compensation.
 - [Who performs your surgery?](https://www.hairpath.io/clinics/who-performs-your-surgery): The question that matters more than the brand on the door.
 ${clinics.map((c) => `- [${c.name}](https://www.hairpath.io/clinics/${c.slug}): Public-discussion summary for ${c.name}.`).join("\n")}

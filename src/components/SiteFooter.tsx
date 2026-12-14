@@ -35,6 +35,10 @@ export default function SiteFooter() {
           What&apos;s my Norwood?
         </Link>{" "}
         ·{" "}
+        <Link href="/cases" className="underline">
+          Documented cases
+        </Link>{" "}
+        ·{" "}
         <Link href="/clinics/methodology" className="underline">
           Methodology
         </Link>{" "}

@@ -77,7 +77,11 @@ export default async function ClinicsIndexPage({
             <Link href="/clinics/methodology" className="text-emerald-700 underline">
               How we do this
             </Link>
-            .
+            . Or browse the{" "}
+            <Link href="/cases" className="text-emerald-700 underline">
+              documented-cases index
+            </Link>{" "}
+            — patient-posted result threads with graft counts, follow-ups, and stated prices.
           </p>
         </Reveal>
 

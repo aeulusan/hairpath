@@ -339,6 +339,43 @@ export async function listClinicCases(clinicId: number, limit = 15): Promise<Cli
   );
 }
 
+export interface DirectoryCase {
+  source_id: number;
+  title: string;
+  url: string;
+  kind: string;
+  published_at: string | null;
+  grafts: number | null;
+  norwood: number | null;
+  followup_months: number | null;
+  technique: string | null;
+  price_amount: number | null;
+  price_currency: string | null;
+  clinic_id: number;
+  clinic_name: string;
+  clinic_slug: string;
+  clinic_country: string | null;
+  // sqlite returns 0/1, postgres may return boolean — truthy-check it.
+  founder_affiliated: number | boolean;
+}
+
+/** Every documented patient case, for the public /cases directory. */
+export async function listAllCases(): Promise<DirectoryCase[]> {
+  return query<DirectoryCase>(
+    `SELECT f.source_id, s.title, s.url, s.kind, s.published_at,
+            f.grafts, f.norwood, f.followup_months, f.technique,
+            f.price_amount, f.price_currency,
+            c.id AS clinic_id, c.name AS clinic_name, c.slug AS clinic_slug,
+            c.country AS clinic_country, c.founder_affiliated
+     FROM case_facts f
+     JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+     JOIN clinics c ON c.id = f.clinic_id
+     WHERE f.is_case = 1
+     ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST,
+              s.published_at DESC NULLS LAST`,
+  );
+}
+
 /**
  * Attribute match: graft estimate within ±35% of the case's count, with a
  * Norwood-agreement and follow-up-length bonus. Returns best-first.

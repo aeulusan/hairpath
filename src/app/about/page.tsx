@@ -5,6 +5,7 @@ import Link from "next/link";
 export const metadata = {
   title: `About — ${BRAND.name}`,
   description: `What ${BRAND.name} is, how AI is used and where it stops, how the project is funded, and who is behind it.`,
+  alternates: { canonical: "https://www.hairpath.io/about" },
 };
 
 // Trust page: mission, funding honesty, AI gates, founder conflict, right of

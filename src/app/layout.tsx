@@ -22,10 +22,13 @@ const instrumentSerif = Instrument_Serif({
   style: ["normal", "italic"],
 });
 
+// No canonical here: child pages inherit `alternates`, so a root-level one
+// would point every page that lacks its own at "/". Each page sets its own.
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.hairpath.io"),
   title: `${BRAND.name} — Free AI Hair Loss Assessment`,
   description:
-    "Upload a few photos and get an honest, educational estimate of your hair loss stage, graft range, and treatment options — reviewed by verified clinics.",
+    "Take a few guided photos and get an honest, educational AI estimate of your hair loss stage, graft range, and options — free, about two minutes, no account.",
 };
 
 export default function RootLayout({

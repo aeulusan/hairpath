@@ -11,6 +11,7 @@ export const metadata = {
   title: `Hair Transplant Clinic Research — ${BRAND.name}`,
   description:
     "Neutral research summaries of public discussion about hair transplant clinics — sources linked, methodology disclosed.",
+  alternates: { canonical: "https://www.hairpath.io/clinics" },
 };
 
 export default async function ClinicsIndexPage({

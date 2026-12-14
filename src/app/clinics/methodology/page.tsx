@@ -4,6 +4,9 @@ import Link from "next/link";
 
 export const metadata = {
   title: `Research Methodology — ${BRAND.name}`,
+  description:
+    "How our clinic research works: the public sources we collect, the rules AI summaries follow, human review before publishing, and how compensation stays separate.",
+  alternates: { canonical: "https://www.hairpath.io/clinics/methodology" },
 };
 
 export default function MethodologyPage() {

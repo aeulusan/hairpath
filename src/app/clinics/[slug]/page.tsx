@@ -26,17 +26,27 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const clinic = await getClinicBySlug(slug);
   if (!clinic) return {};
+  // The title only promises a summary when an approved one is on the page.
+  const profile = await getProfile(clinic.id);
+  const year = new Date().getFullYear();
+  const published = profile?.review_status === "approved";
   return {
-    title: `${clinic.name} Hair Transplant — What People Actually Say (${new Date().getFullYear()})`,
-    description: `Neutral summary of public discussion about ${clinic.name}: themes, quotes, and every source linked.`,
+    title: published
+      ? `${clinic.name} Hair Transplant — What People Actually Say (${year})`
+      : `${clinic.name} Hair Transplant — Patient Cases & Public Sources (${year})`,
+    description: published
+      ? `Neutral summary of public discussion about ${clinic.name}: themes, quotes, and every source linked.`
+      : `Patient-documented cases and public sources about ${clinic.name}, every one linked to its original post.`,
     alternates: { canonical: `https://www.hairpath.io/clinics/${slug}` },
   };
 }
 
+// "none" has no badge: a label like "Not yet evaluated" beside a clinic's name
+// reads as a verdict on the clinic, when it only describes our own process.
 const VERIFICATION_BADGE = {
   verified_partner: { label: "Verified partner", cls: "bg-emerald-100 text-emerald-800" },
   in_progress: { label: "Evaluation in progress", cls: "bg-amber-100 text-amber-800" },
-  none: { label: "Not yet evaluated", cls: "bg-zinc-100 text-zinc-600" },
+  none: null,
 } as const;
 
 export default async function ClinicPage({
@@ -86,9 +96,11 @@ export default async function ClinicPage({
         {/* 1. Header */}
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-4xl text-zinc-950">{clinic.name}</h1>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>
-            {badge.label}
-          </span>
+          {badge && (
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>
+              {badge.label}
+            </span>
+          )}
         </div>
         <p className="mt-1 text-zinc-500">
           {[clinic.city, clinic.country].filter(Boolean).join(", ")}
@@ -207,8 +219,12 @@ export default async function ClinicPage({
             </>
           ) : (
             <p className="mt-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm text-zinc-600">
-              Research in progress — we&apos;re collecting public discussion about this clinic.
-              Check back soon, or{" "}
+              {profile
+                ? "Our written summary of public discussion about this clinic is waiting for human review — a person checks every summary before it is published."
+                : "Research in progress — we're still collecting public discussion about this clinic."}
+              {(caseLinks.length > 0 || sources.length > 0) &&
+                " The documented cases and sources we've collected so far are below."}{" "}
+              Or{" "}
               <Link href="/assessment" className="text-emerald-700 underline">
                 start with a free assessment
               </Link>{" "}

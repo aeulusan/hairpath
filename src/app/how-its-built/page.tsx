@@ -6,6 +6,7 @@ export const metadata = {
   title: `How ${BRAND.name} is built — AI-native engineering`,
   description:
     "The engineering story: an AI-native build process, two carefully-bounded AI features, local observability, and compliance designed in from the start.",
+  alternates: { canonical: "https://www.hairpath.io/how-its-built" },
 };
 
 // The colophon: written for a technical reader (hiring managers included).

@@ -6,6 +6,7 @@ export const metadata = {
   title: `Who actually performs your hair transplant? — ${BRAND.name}`,
   description:
     "Surgeon-performed, surgeon-led team, or technician-performed: what each care model means, what typically happens in each step of an FUE/DHI procedure, and the exact questions to ask any clinic.",
+  alternates: { canonical: "https://www.hairpath.io/clinics/who-performs-your-surgery" },
 };
 
 // Educational explainer for the most-discussed question in hair-transplant

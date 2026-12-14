@@ -1,11 +1,10 @@
 "use client";
 
 import SpotlightCard from "@/components/ui/SpotlightCard";
-import { animate, motion, useInView } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 
 // Animated sections for the clinic research pages, in the site's existing
-// component dialect: Magic UI-style number tickers and animated chart draw,
+// component dialect: animated chart draw,
 // React Bits-style spotlight cards, the homepage's fadeUp reveals. Server
 // page fetches data; these render it.
 
@@ -33,23 +32,13 @@ export function Reveal({
 
 // ------------------------------------------------- number-ticker stats --
 
-function Ticker({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    const controls = animate(0, value, {
-      duration: 1.2,
-      ease: "easeOut",
-      onUpdate: (v) => setDisplay(Math.round(v)),
-    });
-    return () => controls.stop();
-  }, [inView, value]);
+// The number is plain text in the server HTML. A count-up from 0 put "~0" and
+// "0 mo" in the markup that crawlers and AI engines read without running JS.
+function StatNumber({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
   return (
-    <span ref={ref}>
+    <span>
       {prefix}
-      {display.toLocaleString()}
+      {value.toLocaleString("en-US")}
       {suffix}
     </span>
   );
@@ -71,7 +60,7 @@ export function CaseStatCards({ stats }: { stats: StatItem[] }) {
         <motion.div key={s.label} {...fadeUp} transition={{ duration: 0.45, delay: i * 0.08 }}>
           <SpotlightCard className="h-full rounded-3xl border border-zinc-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-emerald-300">
             <p className="font-display text-3xl text-zinc-950">
-              {s.text ?? <Ticker value={s.value} prefix={s.prefix} suffix={s.suffix} />}
+              {s.text ?? <StatNumber value={s.value} prefix={s.prefix} suffix={s.suffix} />}
             </p>
             <p className="mt-1 text-xs text-zinc-500">{s.label}</p>
           </SpotlightCard>

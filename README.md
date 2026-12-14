@@ -11,12 +11,12 @@
   <img src="docs/screenshots/clinic-page.jpg" alt="Clinic research page with patient-documented case data" width="49%" />
 </p>
 
-Most of the hair-transplant internet is built to get you to a yes. HairPath starts from the other end: a conservative AI estimate of where you stand (reviewed by a physician before any treatment decision), and clinic research pages that only say what public sources say — attributed, quoted, and linked.
+Most of the hair-transplant internet is built to get you to a yes. HairPath starts from the other end: a conservative, educational AI estimate of where you stand (a starting point — treatment decisions belong with a licensed physician), and clinic research pages that only say what public sources say — attributed, quoted, and linked.
 
 **Why the engineering is interesting:**
 
 - **Bounded AI, not agents** — two single structured calls (Claude vision assessment, grounded clinic-discussion synthesis) with strict JSON schemas, zod re-validation, and code-enforced invariants on top of prompt rules. No loops, no framework.
-- **Humans gate every exit** — AI output never reaches a patient or the public without a human (and for treatment, a physician) in front of it.
+- **Human review where it matters** — AI-written clinic summaries stay drafts until a person approves each one. The assessment goes straight to the patient, framed as an educational estimate, with treatment decisions left to a licensed physician. Extracted case facts (grafts, follow-up, price) publish without review, each linked to its source thread.
 - **Local-first AI observability** — every model call traced to our own DB (tokens, cost, latency, raw output, prompt version); health data never goes to third-party trace SaaS.
 - **Compliance as architecture** — consent hard-blocks forwarding, EXIF stripped client-side, photos in private storage behind signed URLs, defamation posture enforced in both prompt and code.
 - **Dual-driver persistence** — one DAO; Postgres + S3 in production, SQLite + disk for zero-setup dev.

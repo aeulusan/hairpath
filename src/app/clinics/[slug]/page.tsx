@@ -8,6 +8,7 @@ import {
 import BorderBeam from "@/components/ui/BorderBeam";
 import { BRAND } from "@/config/brand";
 import { clinicCaseSummary, listClinicCases } from "@/lib/case-facts";
+import { distinctOtherThreads } from "@/lib/case-stories";
 import { CARE_MODEL_LABELS } from "@/lib/clinic-facts";
 import { clinicBreadcrumbLd } from "@/lib/structured-data";
 import {
@@ -299,6 +300,10 @@ export default async function ClinicPage({
                   c.grafts != null ? `${c.grafts.toLocaleString()} grafts` : null,
                   c.followup_months ? `${c.followup_months} mo` : null,
                   c.technique,
+                  // Several threads by one patient count as one case.
+                  distinctOtherThreads(c).length > 0
+                    ? `${distinctOtherThreads(c).length + 1} threads`
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(" · "),

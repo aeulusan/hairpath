@@ -1,9 +1,16 @@
 import seedData from "@/config/seed-clinics.json";
+import { mentionsClinic } from "./clinic-match";
+import { query } from "./data";
 import { Clinic, upsertSource } from "./discover-db";
 
 // Source ingestion for discover. News via Google News RSS (no key needed);
 // YouTube via Data API when YOUTUBE_API_KEY is set. Both store short excerpts
 // + links only — provenance, not archives.
+//
+// Reddit and forum threads pass a clinic-name check before they are stored
+// (see clinic-match.ts). News and YouTube do not: a news headline rarely names
+// the clinic an article covers and the RSS excerpt is only a link, so the same
+// check there would drop nearly everything, right or wrong.
 
 export interface IngestStats {
   clinic: string;
@@ -192,6 +199,8 @@ async function ingestRedditViaBrave(clinic: Clinic, term: string): Promise<numbe
     for (const r of await braveSearch(q)) {
       const sub = r.url.match(/reddit\.com\/(r\/[^/]+)/)?.[1];
       if (!sub || isBlockedAuthor(clinic, sub)) continue;
+      // Brave treats the quoted term loosely; keep only threads that name the clinic.
+      if (!mentionsClinic(clinic.slug, r.title, r.description)) continue;
       const id = await upsertSource({
         clinicId: clinic.id,
         kind: "reddit",
@@ -235,6 +244,7 @@ async function ingestReddit(clinic: Clinic, term: string): Promise<number> {
   for (const child of data.data?.children ?? []) {
     const p = child.data;
     if (!p?.permalink || p.over_18) continue;
+    if (!mentionsClinic(clinic.slug, p.title, p.selftext)) continue;
     const id = await upsertSource({
       clinicId: clinic.id,
       kind: "reddit",
@@ -259,6 +269,7 @@ async function ingestForums(clinic: Clinic, term: string): Promise<number> {
   ];
   for (const r of results) {
     if (!FORUM_SITES.some((s) => r.url.includes(s))) continue;
+    if (!mentionsClinic(clinic.slug, r.title, r.description)) continue;
     const id = await upsertSource({
       clinicId: clinic.id,
       kind: "forum",
@@ -391,6 +402,42 @@ export async function ingestSacekimiBoard(clinics: Clinic[]): Promise<SacekimiSt
     await new Promise((r) => setTimeout(r, 1200));
   }
   return stats;
+}
+
+/**
+ * Re-apply the clinic-name check to every stored Reddit/forum thread: threads
+ * that don't name their clinic become "unmatched" (hidden everywhere, URL
+ * kept), and unmatched threads that now pass come back. Run after editing
+ * matchTerms in the seed file — POST /api/admin/ingest?rematch=only.
+ * The permissioned Turkish board is skipped: it is classified by clinic at
+ * the source and matched on its own terms in ingestSacekimiBoard.
+ */
+export async function rematchSources(): Promise<{
+  examined: number;
+  unmatched: number;
+  restored: number;
+}> {
+  const rows = await query<{
+    id: number;
+    slug: string;
+    title: string;
+    raw_excerpt: string | null;
+    status: string;
+  }>(
+    `SELECT s.id, c.slug, s.title, s.raw_excerpt, s.status
+     FROM clinic_sources s JOIN clinics c ON c.id = s.clinic_id
+     WHERE s.kind IN ('reddit', 'forum') AND s.status IN ('active', 'unmatched')
+       AND (s.author IS NULL OR s.author <> 'sacekimisonuclari.com')`,
+  );
+  const out = { examined: rows.length, unmatched: 0, restored: 0 };
+  for (const r of rows) {
+    const next = mentionsClinic(r.slug, r.title, r.raw_excerpt) ? "active" : "unmatched";
+    if (next === r.status) continue;
+    await query(`UPDATE clinic_sources SET status = $1 WHERE id = $2`, [next, r.id]);
+    if (next === "unmatched") out.unmatched++;
+    else out.restored++;
+  }
+  return out;
 }
 
 export async function ingestClinic(clinic: Clinic): Promise<IngestStats> {

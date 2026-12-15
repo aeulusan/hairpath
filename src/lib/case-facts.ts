@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
+import seedData from "@/config/seed-clinics.json";
 import { recordAiTrace } from "./ai-trace";
+import { groupStories, type Story } from "./case-stories";
 import { query } from "./data";
 
 // Similar-cases phase 1: structured facts extracted from public patient-posted
@@ -10,9 +12,13 @@ import { query } from "./data";
 // instructed to return null rather than guess.
 
 const DEFAULT_MODEL = "claude-opus-5-5";
-// v2 adds price extraction (amount, currency, all-inclusive flag) — the raw
+// v2 added price extraction (amount, currency, all-inclusive flag) — the raw
 // material for the "what patients actually paid" data study.
-const PROMPT_VERSION = "v2";
+// v3 tells the model which clinic each thread is filed under and asks whether
+// the procedure was actually done there. Search hits get filed under a clinic
+// a thread merely mentions ("Dr X is on my list"), or under the wrong one of
+// two surgeons who share a surname; those are not that clinic's cases.
+const PROMPT_VERSION = "v3";
 const BATCH_SIZE = 40;
 
 export interface CaseFact {
@@ -41,6 +47,12 @@ const SYSTEM_PROMPT = `You classify hair-transplant forum/reddit threads from th
 
 A thread "is a case" only when it appears to be a patient documenting their own procedure or results (result threads, recovery timelines, before/after posts). Questions, clinic marketing, news, and third-party discussion are not cases.
 
+Each thread is filed under one clinic, given on its "clinic:" line. atClinic says whether the author's own procedure was performed at that clinic:
+- true only when the title or excerpt shows it: the clinic, or a surgeon named on the clinic line, is given as where the author had the procedure.
+- false when the text names a different clinic or surgeon for the procedure, or mentions this clinic only in passing: a comparison, a consultation, a quote the author did not take, another commenter's remark.
+- false when the text does not show where the procedure was done.
+A shared surname or a similar-sounding brand is not the same clinic: judge by the full names on the clinic line.
+
 Extract only facts explicitly stated in the given text:
 - grafts: the graft count if stated (a range becomes its midpoint, rounded).
 - norwood: the Norwood stage 1-7 if stated.
@@ -67,6 +79,7 @@ const EXTRACT_TOOL: Anthropic.Tool = {
           properties: {
             sourceId: { type: "integer" },
             isCase: { type: "boolean" },
+            atClinic: { type: "boolean" },
             grafts: { type: ["integer", "null"] },
             norwood: { type: ["integer", "null"] },
             followupMonths: { type: ["integer", "null"] },
@@ -78,6 +91,7 @@ const EXTRACT_TOOL: Anthropic.Tool = {
           required: [
             "sourceId",
             "isCase",
+            "atClinic",
             "grafts",
             "norwood",
             "followupMonths",
@@ -96,8 +110,24 @@ const EXTRACT_TOOL: Anthropic.Tool = {
 interface PendingSource {
   id: number;
   clinic_id: number;
+  clinic_name: string;
+  clinic_slug: string;
   title: string;
   raw_excerpt: string | null;
+}
+
+// Other names a clinic goes by (its surgeons, mostly), shown to the model so
+// "Dr. Levent Acar" counts as Cosmedica and a different Dr. Erdogan does not
+// count as ASMED.
+const aliasesBySlug = new Map(
+  seedData.clinics.map((c) => [c.slug, "aliases" in c ? (c.aliases as string[]) : []]),
+);
+
+function clinicLine(s: PendingSource): string {
+  const aliases = (aliasesBySlug.get(s.clinic_slug) ?? []).filter((a) => a !== s.clinic_name);
+  return aliases.length > 0
+    ? `${s.clinic_name} (also: ${[...new Set(aliases)].join(", ")})`
+    : s.clinic_name;
 }
 
 /** Extract case facts for reddit/forum sources that have none yet, or whose
@@ -110,8 +140,9 @@ export async function extractCaseFacts(
   if (!process.env.ANTHROPIC_API_KEY) return out;
 
   const pending = await query<PendingSource>(
-    `SELECT s.id, s.clinic_id, s.title, s.raw_excerpt
+    `SELECT s.id, s.clinic_id, c.name AS clinic_name, c.slug AS clinic_slug, s.title, s.raw_excerpt
      FROM clinic_sources s
+     JOIN clinics c ON c.id = s.clinic_id
      LEFT JOIN case_facts f ON f.source_id = s.id
      WHERE (f.source_id IS NULL OR f.prompt_version <> $1)
        AND s.status = 'active' AND s.kind IN ('reddit', 'forum')
@@ -129,27 +160,34 @@ export async function extractCaseFacts(
     const threadBlock = batch
       .map(
         (s) =>
-          `[thread ${s.id}]\ntitle: ${s.title}\nexcerpt: ${(s.raw_excerpt ?? "(none)").slice(0, 400)}`,
+          `[thread ${s.id}]\nclinic: ${clinicLine(s)}\ntitle: ${s.title}\nexcerpt: ${(s.raw_excerpt ?? "(none)").slice(0, 400)}`,
       )
       .join("\n\n");
     const startedAt = Date.now();
     try {
-      const response = await client.messages.create({
-        model,
-        max_tokens: 16000,
-        system: SYSTEM_PROMPT,
-        tools: [EXTRACT_TOOL],
-        tool_choice: { type: "auto" },
-        messages: [
-          {
-            role: "user",
-            content: `Classify these ${batch.length} threads via report_cases:\n\n${threadBlock}`,
-          },
-        ],
-      });
-      const toolUse = response.content.find(
-        (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
-      );
+      const request = () =>
+        client.messages.create({
+          model,
+          max_tokens: 16000,
+          system: SYSTEM_PROMPT,
+          tools: [EXTRACT_TOOL],
+          tool_choice: { type: "auto" },
+          messages: [
+            {
+              role: "user",
+              content: `Classify these ${batch.length} threads via report_cases:\n\n${threadBlock}`,
+            },
+          ],
+        });
+      const findToolUse = (r: Anthropic.Message) =>
+        r.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+      // The tool can't be forced on this model, and now and then a turn ends
+      // without calling it. One retry clears nearly all of those.
+      let response = await request();
+      if (!findToolUse(response) && response.stop_reason === "end_turn") {
+        response = await request();
+      }
+      const toolUse = findToolUse(response);
       const cases = (toolUse?.input as { cases?: CaseFactInput[] } | undefined)?.cases;
       const batchError =
         response.stop_reason === "max_tokens"
@@ -180,6 +218,8 @@ export async function extractCaseFacts(
       for (const c of cases) {
         const src = byId.get(c.sourceId);
         if (!src) continue; // hallucinated id — drop
+        // is_case means "a patient case at the clinic it is filed under".
+        const isCase = c.isCase && c.atClinic === true;
         await query(
           `INSERT INTO case_facts
             (source_id, clinic_id, is_case, grafts, norwood, followup_months, technique, extracted_at, prompt_version,
@@ -194,7 +234,7 @@ export async function extractCaseFacts(
           [
             src.id,
             src.clinic_id,
-            c.isCase ? 1 : 0,
+            isCase ? 1 : 0,
             clampInt(c.grafts, 200, 10000),
             clampInt(c.norwood, 1, 7),
             clampInt(c.followupMonths, 0, 60),
@@ -208,7 +248,7 @@ export async function extractCaseFacts(
           ],
         );
         out.examined++;
-        if (c.isCase) out.cases++;
+        if (isCase) out.cases++;
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -237,6 +277,7 @@ export async function extractCaseFacts(
 interface CaseFactInput {
   sourceId: number;
   isCase: boolean;
+  atClinic: boolean;
   grafts: number | null;
   norwood: number | null;
   followupMonths: number | null;
@@ -283,16 +324,24 @@ const MIN_CASES_FOR_SUMMARY = 5;
  * the UI pairs this with a selection-bias disclosure.
  */
 export async function clinicCaseSummary(clinicId: number): Promise<ClinicCaseSummary | null> {
-  const rows = await query<{
-    grafts: number | null;
-    followup_months: number | null;
-    technique: string | null;
-  }>(
-    `SELECT f.grafts, f.followup_months, f.technique
-     FROM case_facts f
-     JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
-     WHERE f.clinic_id = $1 AND f.is_case = 1`,
-    [clinicId],
+  // Stories, not threads: a patient who posted three updates is one case.
+  const rows = groupStories(
+    await query<{
+      source_id: number;
+      clinic_id: number;
+      url: string;
+      title: string;
+      grafts: number | null;
+      followup_months: number | null;
+      technique: string | null;
+    }>(
+      `SELECT f.source_id, f.clinic_id, s.url, s.title, f.grafts, f.followup_months, f.technique
+       FROM case_facts f
+       JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+       WHERE f.clinic_id = $1 AND f.is_case = 1
+       ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST, f.source_id`,
+      [clinicId],
+    ),
   );
   if (rows.length < MIN_CASES_FOR_SUMMARY) return null;
 
@@ -315,6 +364,7 @@ export async function clinicCaseSummary(clinicId: number): Promise<ClinicCaseSum
 
 export interface ClinicCaseLink {
   source_id: number;
+  clinic_id: number;
   title: string;
   url: string;
   author: string | null;
@@ -325,18 +375,22 @@ export interface ClinicCaseLink {
   technique: string | null;
 }
 
-/** Patient-documented case threads for one clinic, most-documented first. */
-export async function listClinicCases(clinicId: number, limit = 15): Promise<ClinicCaseLink[]> {
-  return query<ClinicCaseLink>(
-    `SELECT f.source_id, s.title, s.url, s.author, s.kind, s.published_at,
+/** Patient-documented cases for one clinic, most-documented first. Each is a
+ * story: its lead thread plus any other threads by the same patient. */
+export async function listClinicCases(
+  clinicId: number,
+  limit = 15,
+): Promise<Story<ClinicCaseLink>[]> {
+  const rows = await query<ClinicCaseLink>(
+    `SELECT f.source_id, f.clinic_id, s.title, s.url, s.author, s.kind, s.published_at,
             f.grafts, f.followup_months, f.technique
      FROM case_facts f
      JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
      WHERE f.clinic_id = $1 AND f.is_case = 1
-     ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST, s.published_at DESC NULLS LAST
-     LIMIT $2`,
-    [clinicId, limit],
+     ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST, s.published_at DESC NULLS LAST`,
+    [clinicId],
   );
+  return groupStories(rows).slice(0, limit);
 }
 
 export interface DirectoryCase {
@@ -359,9 +413,10 @@ export interface DirectoryCase {
   founder_affiliated: number | boolean;
 }
 
-/** Every documented patient case, for the public /cases directory. */
-export async function listAllCases(): Promise<DirectoryCase[]> {
-  return query<DirectoryCase>(
+/** Every documented patient case, for the public /cases directory — one entry
+ * per story, with the other threads that tell it attached. */
+export async function listCaseStories(): Promise<Story<DirectoryCase>[]> {
+  const rows = await query<DirectoryCase>(
     `SELECT f.source_id, s.title, s.url, s.kind, s.published_at,
             f.grafts, f.norwood, f.followup_months, f.technique,
             f.price_amount, f.price_currency,
@@ -374,6 +429,7 @@ export async function listAllCases(): Promise<DirectoryCase[]> {
      ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST,
               s.published_at DESC NULLS LAST`,
   );
+  return groupStories(rows);
 }
 
 /**
@@ -389,16 +445,22 @@ export async function matchCases(params: {
   const norwoods = parseNorwoodNumerals(norwoodText);
   if (!graftRange && norwoods.length === 0) return [];
 
-  const rows = await query<Omit<MatchedCase, "is_case"> & { is_case: number }>(
-    `SELECT f.source_id, f.clinic_id, f.is_case, f.grafts, f.norwood,
-            f.followup_months, f.technique,
-            s.title, s.url, s.author, s.kind,
-            c.name AS clinic_name, c.slug AS clinic_slug
-     FROM case_facts f
-     JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
-     JOIN clinics c ON c.id = f.clinic_id
-     WHERE f.is_case = 1 AND (f.grafts IS NOT NULL OR f.norwood IS NOT NULL)`,
-  );
+  // Grouped into stories first, so one patient's several threads can't fill
+  // two of the slots.
+  const rows = groupStories(
+    await query<Omit<MatchedCase, "is_case"> & { is_case: number }>(
+      `SELECT f.source_id, f.clinic_id, f.is_case, f.grafts, f.norwood,
+              f.followup_months, f.technique, f.price_amount, f.price_currency,
+              f.price_all_inclusive,
+              s.title, s.url, s.author, s.kind,
+              c.name AS clinic_name, c.slug AS clinic_slug
+       FROM case_facts f
+       JOIN clinic_sources s ON s.id = f.source_id AND s.status = 'active'
+       JOIN clinics c ON c.id = f.clinic_id
+       WHERE f.is_case = 1
+       ORDER BY f.followup_months DESC NULLS LAST, f.grafts DESC NULLS LAST, f.source_id`,
+    ),
+  ).filter((r) => r.grafts != null || r.norwood != null);
 
   const mid = graftRange ? (graftRange.min + graftRange.max) / 2 : null;
   const scored = rows

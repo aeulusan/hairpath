@@ -52,7 +52,10 @@ export interface ClinicSource {
   published_at: string | null; // ISO date
   fetched_at: number;
   raw_excerpt: string | null;
-  status: "active" | "removed";
+  // "unmatched": a forum/Reddit thread a search returned for this clinic that
+  // never names it (see clinic-match.ts). Kept, not deleted, so the URL stays
+  // known and a later ingest run doesn't add it back.
+  status: "active" | "removed" | "unmatched";
 }
 
 export interface ProfileTheme {
@@ -229,8 +232,10 @@ export async function mentionsByMonth(
   months = 12,
 ): Promise<{ month: string; count: number }[]> {
   const rows = await query<{ month: string; count: number }>(
-    `SELECT month, COUNT(*) as count FROM clinic_mentions WHERE clinic_id = $1
-     GROUP BY month ORDER BY month DESC LIMIT $2`,
+    `SELECT m.month, COUNT(*) as count FROM clinic_mentions m
+     JOIN clinic_sources s ON s.id = m.source_id AND s.status = 'active'
+     WHERE m.clinic_id = $1
+     GROUP BY m.month ORDER BY m.month DESC LIMIT $2`,
     [clinicId, months],
   );
   return rows.reverse();
@@ -251,7 +256,9 @@ export async function mentionCounts(): Promise<
   const recentMonths = [key(0), key(-1)];
   const priorMonths = [key(-2), key(-3)];
   const rows = await query<{ clinic_id: number; month: string; count: number }>(
-    `SELECT clinic_id, month, COUNT(*) as count FROM clinic_mentions GROUP BY clinic_id, month`,
+    `SELECT m.clinic_id, m.month, COUNT(*) as count FROM clinic_mentions m
+     JOIN clinic_sources s ON s.id = m.source_id AND s.status = 'active'
+     GROUP BY m.clinic_id, m.month`,
   );
   const map = new Map<number, { recent: number; prior: number; total: number }>();
   for (const r of rows) {

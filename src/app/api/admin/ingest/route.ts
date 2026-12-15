@@ -1,7 +1,7 @@
 import { extractCaseFacts } from "@/lib/case-facts";
 import { generateProfile } from "@/lib/discover-analysis";
 import { listClinics, listSources, seedClinics } from "@/lib/discover-db";
-import { ingestClinic, ingestSacekimiBoard } from "@/lib/ingest";
+import { ingestClinic, ingestSacekimiBoard, rematchSources } from "@/lib/ingest";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -20,6 +20,12 @@ export async function POST(req: Request) {
   // backlog after a prompt-version bump without re-running ingest+profiles.
   if (url.searchParams.get("facts") === "only") {
     return NextResponse.json({ caseFacts: await extractCaseFacts(400) });
+  }
+
+  // rematch=only: re-apply the clinic-name check to stored threads after the
+  // seed file's matchTerms change. No searches, no model calls.
+  if (url.searchParams.get("rematch") === "only") {
+    return NextResponse.json({ rematch: await rematchSources() });
   }
 
   await seedClinics();

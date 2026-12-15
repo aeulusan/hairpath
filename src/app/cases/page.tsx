@@ -1,6 +1,7 @@
 import Reveal from "@/components/ui/Reveal";
 import { BRAND } from "@/config/brand";
-import { listAllCases, type DirectoryCase } from "@/lib/case-facts";
+import { listCaseStories, type DirectoryCase } from "@/lib/case-facts";
+import { distinctOtherThreads, type Story } from "@/lib/case-stories";
 import { breadcrumbLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -63,7 +64,9 @@ export default async function CasesPage({
   searchParams: Promise<{ clinic?: string; detail?: string }>;
 }) {
   const filters = await searchParams;
-  const all = await listAllCases();
+  // One entry per patient story; a story can span several threads.
+  const all = await listCaseStories();
+  const threadCount = all.reduce((n, c) => n + 1 + distinctOtherThreads(c).length, 0);
 
   // "Detailed" = the thread states at least one hard fact beyond existing.
   const detailed = (c: DirectoryCase) =>
@@ -75,10 +78,11 @@ export default async function CasesPage({
       (filters.detail !== "1" || detailed(c)),
   );
 
-  // Group by clinic, alphabetically. Not by case count: clinic matching has
-  // known noise, and a count-ranked directory would let that noise (or our
-  // founder-affiliated clinic) claim the top slot it hasn't earned.
-  const groups = new Map<string, DirectoryCase[]>();
+  // Group by clinic, alphabetically. Not by case count: a case count measures
+  // how much a clinic's patients post, and a count-ranked directory would hand
+  // the top slot to whoever is discussed most (our founder-affiliated clinic
+  // included) rather than to anything a reader should weigh.
+  const groups = new Map<string, Story<DirectoryCase>[]>();
   for (const c of shown) {
     const g = groups.get(c.clinic_slug) ?? [];
     g.push(c);
@@ -154,10 +158,11 @@ export default async function CasesPage({
         <Reveal>
           <h1 className="font-display text-5xl text-zinc-950">Documented cases</h1>
           <p className="mt-2 max-w-2xl text-zinc-600">
-            {stats.total} patient-posted hair transplant threads from Reddit and the major
-            hair-loss forums, indexed by clinic, graft count, follow-up length, and stated
-            price. Every case links the patient&apos;s original post — the documentation
-            belongs to the communities that wrote it; this page is the index.
+            {stats.total} patient-documented hair transplant cases, drawn from {threadCount}{" "}
+            threads on Reddit and the major hair-loss forums, indexed by clinic, graft count,
+            follow-up length, and stated price. Every case links the patient&apos;s original
+            post — the documentation belongs to the communities that wrote it; this page is
+            the index.
           </p>
         </Reveal>
 
@@ -237,6 +242,7 @@ export default async function CasesPage({
               <ul className="mt-3 divide-y divide-zinc-100 rounded-3xl border border-zinc-200 bg-white">
                 {cases.map((c) => {
                   const meta = caseMeta(c);
+                  const others = distinctOtherThreads(c);
                   return (
                     <li key={c.source_id}>
                       <a
@@ -256,6 +262,26 @@ export default async function CasesPage({
                         </div>
                         {meta && <p className="mt-0.5 text-xs text-zinc-500">{meta}</p>}
                       </a>
+                      {others.length > 0 && (
+                        <p className="-mt-1 px-5 pb-3 text-xs text-zinc-400">
+                          More from this patient:{" "}
+                          {others.map((t, i) => (
+                            <span key={t.source_id}>
+                              {i > 0 && " · "}
+                              <a
+                                href={t.url}
+                                target="_blank"
+                                rel="nofollow noopener"
+                                className="underline hover:text-emerald-700"
+                              >
+                                {t.kind}
+                                {year(t.published_at) && ` ${year(t.published_at)}`}
+                                {t.followup_months ? `, ${t.followup_months} mo` : ""}
+                              </a>
+                            </span>
+                          ))}
+                        </p>
+                      )}
                     </li>
                   );
                 })}
@@ -282,9 +308,12 @@ export default async function CasesPage({
               <p>
                 Facts shown (grafts, technique, follow-up, price) are only what each thread&apos;s
                 author explicitly stated — extracted by our pipeline under a no-guessing rule and
-                shown with the original post so you can verify in one click. Threads are matched
-                to clinics automatically and can occasionally be misattributed; the linked post
-                is always the authority. Found a mismatch?{" "}
+                shown with the original post so you can verify in one click. A thread is listed
+                under a clinic only when its title or excerpt names that clinic and our pipeline
+                reads it as the place the procedure was done. Threads that look like the same
+                patient (one thread under two links, a crosspost, or the same exact graft count
+                at the same clinic) are shown as one case. Both steps are automatic and can
+                still be wrong; the linked post is always the authority. Found a mismatch?{" "}
                 <Link href="/about" className="underline">
                   Tell us
                 </Link>

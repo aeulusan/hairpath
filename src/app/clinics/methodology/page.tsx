@@ -44,6 +44,19 @@ export default function MethodologyPage() {
             </p>
           </section></Reveal>
           <Reveal><section>
+            <h2 className="font-semibold text-zinc-900">How patient cases are matched to clinics</h2>
+            <p className="mt-1">
+              A forum or Reddit thread is filed under a clinic only when its title or excerpt names
+              that clinic, and it counts as a case only when the text shows the author had the
+              procedure there — a clinic mentioned in passing, or a surgeon who shares a surname
+              with another, doesn&apos;t count. Several threads by the same patient count as one
+              case. These checks are automatic, not reviewed by a person, and err toward leaving a
+              thread out; case counts are a measure of what patients posted, not of a
+              clinic&apos;s volume or quality. Every case links its original post in the{" "}
+              <a href="/cases" className="text-emerald-700 underline">documented-cases index</a>.
+            </p>
+          </section></Reveal>
+          <Reveal><section>
             <h2 className="font-semibold text-zinc-900">Money and independence</h2>
             <p className="mt-1">
               Some clinics pay {BRAND.name} for patient introductions. Those pages carry a

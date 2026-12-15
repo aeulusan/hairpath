@@ -28,6 +28,13 @@ mismatch), 2002 H&W thread ("1,500 hairs" — hairs vs grafts ambiguous). Curren
 never guessed: 4 rows show "$" with a footnote. Headline: Turkey package €2,900–4,600
 paid; Turkey premium €8,000–12,500; US $10,000–13,000; Canada $16,000–30,000.
 
+Matching fix 2026-12-14: forum/Reddit threads are now filed under a clinic only when
+the title or excerpt names it (matchTerms in seed-clinics.json), and extraction
+(prompt v3) confirms the procedure was done there. The off-target hits that supplied
+the study's Mexico, Pakistan and some US rows are now hidden from case_facts, so a
+refresh will NOT find those rows again — the published JSON keeps them (each links
+its thread), but new rows for untracked clinics need those clinics added to the seed.
+
 ## Topic backlog (next candidates, ordered)
 
 1. Hair transplant at 25: why young + aggressive loss changes the plan (informational, donor-budget angle)

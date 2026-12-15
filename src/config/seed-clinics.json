@@ -1,5 +1,5 @@
 {
-  "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess. Optional facts per clinic — fill only from the clinic's own public statements, never inference: foundedYear (int), techniques ([\"FUE\",\"DHI\"]), languages ([\"English\",\"Turkish\"]), careModel (surgeon_performed | surgeon_led_team | technician_performed; omit = unstated) and careModelSource (e.g. \"clinic website, Nov 2026\" — required whenever careModel is set).",
+  "_comment": "Seed list for the discover pipeline. Committed (not in data/). city/country only where publicly well-established; leave null rather than guess. Optional facts per clinic — fill only from the clinic's own public statements, never inference: foundedYear (int), techniques ([\"FUE\",\"DHI\"]), languages ([\"English\",\"Turkish\"]), careModel (surgeon_performed | surgeon_led_team | technician_performed; omit = unstated) and careModelSource (e.g. \"clinic website, Nov 2026\" — required whenever careModel is set). matchTerms: the words a forum/Reddit thread must contain (title or excerpt, whole-word, case- and diacritic-insensitive) to be filed under the clinic — keep them distinctive; a surname shared with another surgeon (e.g. a bare \"Erdogan\") or a brand that is also a common phrase (\"medicalhair\" vs \"medical hair\") does not belong here.",
   "clinics": [
     {
       "slug": "ulusan-clinic",
@@ -9,6 +9,9 @@
       "founderAffiliated": true,
       "aliases": [
         "Sibel Ulusan",
+        "Ulusan"
+      ],
+      "matchTerms": [
         "Ulusan"
       ],
       "blockAuthors": [
@@ -41,6 +44,10 @@
       "country": "Turkey",
       "aliases": [
         "Smile Hair"
+      ],
+      "matchTerms": [
+        "Smile Hair",
+        "SmileHair"
       ],
       "website": "https://www.smilehairclinic.com",
       "foundedYear": 2018,
@@ -77,6 +84,11 @@
       "aliases": [
         "Cosmedica",
         "Levent Acar"
+      ],
+      "matchTerms": [
+        "Cosmedica",
+        "Levent Acar",
+        "Dr Acar"
       ],
       "website": "https://cosmedica.com",
       "foundedYear": 2011,
@@ -118,6 +130,9 @@
         "Serkan Aygın",
         "Serkan Aygin"
       ],
+      "matchTerms": [
+        "Aygin"
+      ],
       "website": "https://www.drserkanaygin.com",
       "techniques": [
         "DHI",
@@ -157,6 +172,11 @@
       "aliases": [
         "Vera Clinic"
       ],
+      "matchTerms": [
+        "Vera Clinic",
+        "VeraClinic",
+        "Vera Hair Clinic"
+      ],
       "website": "https://www.veraclinic.net",
       "foundedYear": 2013,
       "techniques": [
@@ -195,6 +215,10 @@
         "Koray Erdogan",
         "Koray Erdoğan"
       ],
+      "matchTerms": [
+        "Asmed",
+        "Koray Erdogan"
+      ],
       "website": "https://www.hairtransplantfue.org",
       "foundedYear": 2001,
       "techniques": [
@@ -230,6 +254,10 @@
       "aliases": [
         "Hairline Clinic"
       ],
+      "matchTerms": [
+        "HLC",
+        "Hairline Clinic"
+      ],
       "website": "https://www.fue-hlc.com",
       "foundedYear": 2002,
       "techniques": [
@@ -257,6 +285,9 @@
       "name": "Eugenix Hair Sciences",
       "city": null,
       "country": "India",
+      "matchTerms": [
+        "Eugenix"
+      ],
       "website": "https://eugenixhairsciences.com",
       "techniques": [
         "FUE",
@@ -285,6 +316,11 @@
       "name": "Hasson & Wong",
       "city": "Vancouver",
       "country": "Canada",
+      "matchTerms": [
+        "Hasson",
+        "H&W",
+        "Dr Wong"
+      ],
       "website": "https://hassonandwong.com",
       "techniques": [
         "FUE",
@@ -313,6 +349,9 @@
       "name": "Bosley",
       "city": null,
       "country": "United States",
+      "matchTerms": [
+        "Bosley"
+      ],
       "website": "https://www.bosley.com",
       "foundedYear": 1974,
       "techniques": [
